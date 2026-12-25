@@ -17,6 +17,7 @@
 - Festes Raster (`layoutSong`): Im ganzen Lied haben alle Zahlen denselben Abstand und stehen untereinander, Silben mittig darunter. Abstände nie von der Wortlänge abhängig machen, das wirkt unruhig (Rückmeldung von Lucas).
 - Die Trommel hat 15 Zungen: tief 3 bis 7, Mitte 1 bis 7, hoch 1 bis 3 (E3 bis E5). Das Tastenfeld bietet nur diese an, andere Töne in vorhandenen Liedern bleiben gültig.
 - Aussehen: `TONGUES` in `web/app.js` zeichnet die Trommel mit der echten Lage der Zungen. Die Farbfelder nie neu erzeugen, solange das Fenster offen ist, sonst schließt sich die Farbauswahl.
+- Kindermodus (`kids` an Lied oder Kategorie): Zahlen stehen in Kreisen in der Farbe der Aufkleber (`KIDS`, `sticker` in `web/core.js`, dieselben Werte als `.k1` bis `.k7` in `web/styles.css`). Aufkleber haben nur 1 bis 7 und das hohe 1, andere Töne sind grau. Die eigenen Zahlenfarben gelten dann nicht.
 - Kein Abspielen von Liedern: Die Zahlen enthalten keinen Rhythmus (Entscheidung vom 25.12.2026).
 - `web/fonts/lied-*.ttf` sind Nunito mit zusätzlichen Ziffern samt Punkt (Ligatur mit U+0307 und U+0323). Nicht durch das normale Nunito ersetzen, sonst verrutschen die Punkte im Textfeld.
 - Neue Lieder kommen ans Ende ihrer Kategorie, damit schon gedruckte Blätter gültig bleiben. Jede Kategorie beginnt auf einem neuen Blatt und hat ein Deckblatt nur mit ihrem Namen.

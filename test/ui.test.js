@@ -162,7 +162,7 @@ test('Tastenfeld zeigt genau die 15 Zungen der Trommel', async t => {
 test('Aussehen: Trommel mit 15 Zungen, Farbe je Gruppe über die Farbauswahl', async t => {
   const page = await open(t);
   await page.click('#lookb');
-  const drum = () => page.locator('.drum g').evaluateAll(l => l.map(g => [g.querySelector('text').textContent + (g.querySelector('circle') ? (g.classList.contains('t-hi') ? "'" : ',') : ''), getComputedStyle(g.querySelector('text')).fill]));
+  const drum = () => page.locator('.drum g').evaluateAll(l => l.map(g => [g.querySelector('text').textContent + (g.querySelector('circle:not(.dot)') ? (g.classList.contains('t-hi') ? "'" : ',') : ''), getComputedStyle(g.querySelector('text')).fill]));
   const before = await drum();
   assert.deepEqual(before.map(d => d[0]).sort(), ["1'", "2'", "3'", '1', '2', '3', '4', '5', '6', '7', '3,', '4,', '5,', '6,', '7,'].sort());
   assert.equal(await page.locator('#lbody input[type=color]').count(), 3);
@@ -183,4 +183,40 @@ test('Silben: Vorschau ordnet zu, der Hinweis hilft, wenn es nicht aufgeht', asy
   assert.match(await page.textContent('#hint'), /ordnen sich von selbst zu/);
   assert.deepEqual(await page.locator('#prev text').allTextContents(), ['1', 'Al', '-', '2', 'le', '3', 'Vö', '-', '4', 'gel']);
   await page.click('#close'); await page.click('#yes');
+});
+
+test('Kindermodus: am Lied einschalten, Vorschau und Tasten zeigen Kreise, bleibt gespeichert', async t => {
+  const page = await open(t);
+  await page.locator('.li', { hasText: 'Ode an die Freude' }).locator('.go').click();
+  const circles = () => page.locator('#prev circle').evaluateAll(l => l.filter(c => c.r.baseVal.value > 2).map(c => c.getAttribute('fill')));
+  assert.equal((await circles()).length, 0);
+  await page.click('#kids');
+  assert.deepEqual((await circles()).slice(0, 4), ['#f6d959', '#f6d959', '#5c9f52', '#224823']);
+  await page.click('[data-m=keys]');
+  assert.ok(await page.locator('#keys').isVisible(), 'der Schalter blendet das Tastenfeld nicht aus');
+  assert.equal(await page.locator('#rows .n').nth(2).evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(92, 159, 82)');
+  await page.click('#save'); await page.locator('#ed').waitFor({ state: 'hidden' });
+  await page.locator('.li', { hasText: 'Ode an die Freude' }).locator('.go').click();
+  assert.ok(await page.isChecked('#kids'));
+  await page.click('#close');
+});
+
+test('Kindermodus über die Kategorie gilt für alle Lieder darin', async t => {
+  const page = await open(t);
+  await page.locator('.card', { hasText: 'Kinderlieder' }).locator('[data-cat]').click();
+  await page.click('#ckids'); await page.click('#cok'); await page.locator('#cd').waitFor({ state: 'hidden' });
+  await page.locator('.li', { hasText: 'Bruder Jakob' }).locator('.go').click();
+  assert.ok(await page.isChecked('#kids') && await page.isDisabled('#kids'));
+  assert.match(await page.textContent('#kidsh'), /Über die Kategorie/);
+  await page.selectOption('#cat', '');
+  assert.equal(await page.isChecked('#kids'), false, 'ohne die Kategorie wieder aus');
+  await page.click('#close'); await page.click('#yes');
+});
+
+test('Aussehen: acht Farbpunkte auf der Trommel, Tonhöhe steht vorn', async t => {
+  const page = await open(t);
+  await page.click('#lookb');
+  assert.equal(await page.locator('.drum .dot').count(), 8);
+  assert.deepEqual(await page.locator('.tone span').allTextContents(), ['Hohe TönePunkt oben', 'Mittlere Töneohne Punkt', 'Tiefe TönePunkt unten']);
+  await page.click('#lok');
 });

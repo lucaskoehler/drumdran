@@ -140,3 +140,12 @@ test('Nach einem Update lädt die Seite nie alten Code aus einem Zwischenspeiche
   fs.appendFileSync(path.join(web, 'app.js'), '\n// neu');
   assert.notEqual(buildIndex(web).etag, before.etag);
 });
+
+test('Kindermodus wird gespeichert, alte Daten ohne Angabe bleiben gültig', async t => {
+  const { call } = await run(t, { starter: { songs: [{ id: 'alt', ...lied() }], cats: [{ id: 'k', name: 'K', pos: 1 }] } });
+  const get = async () => (await call('GET', '/api/mappe')).json;
+  assert.deepEqual([(await get()).songs[0].kids, (await get()).cats[0].kids], [false, false]);
+  await call('PUT', '/api/songs/alt', lied({ kids: true })); await call('PUT', '/api/cats/k', { name: 'K', kids: true, pos: 1 });
+  await call('PATCH', '/api/songs/alt', { cat: 'k' });
+  assert.deepEqual([(await get()).songs[0].kids, (await get()).cats[0].kids], [true, true]);
+});
