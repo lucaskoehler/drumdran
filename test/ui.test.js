@@ -174,3 +174,13 @@ test('Aussehen: Trommel mit 15 Zungen, Farbe je Gruppe über die Farbauswahl', a
   assert.equal(await page.inputValue('#c-lo'), '#0a0a0a');
   await page.click('#lok');
 });
+
+test('Silben: Vorschau ordnet zu, der Hinweis hilft, wenn es nicht aufgeht', async t => {
+  const page = await open(t);
+  await page.click('#add'); await page.fill('#ta', '1 2 3\nAlle Vögel');
+  assert.match(await page.textContent('#hint'), /„Alle Vögel“ hat 3 Zahlen, erkannt wurden 4 Silben/);
+  await page.fill('#ta', '1 2 3 4\nAlle Vögel');
+  assert.match(await page.textContent('#hint'), /ordnen sich von selbst zu/);
+  assert.deepEqual(await page.locator('#prev text').allTextContents(), ['1', 'Al', '-', '2', 'le', '3', 'Vö', '-', '4', 'gel']);
+  await page.click('#close'); await page.click('#yes');
+});

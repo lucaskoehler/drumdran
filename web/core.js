@@ -32,36 +32,112 @@ function wrap(s,size,b){
   if(l)out.push(l);return out;
 }
 const slot=(t,look)=>(t==='|'?BAR:SLOT)*look.size;
-function noteLines(ts,look){
+/* Zeichen einer Zeile auf Druckzeilen verteilen, möglichst an den Trennstrichen */
+function noteLines(items){
   const groups=[];let g=[];
-  for(const t of ts){g.push(t);if(t==='|'){groups.push(g);g=[]}}
+  for(const it of items){g.push(it);if(it.t==='|'){groups.push(g);g=[]}}
   if(g.length)groups.push(g);
   const out=[];let l=[],w=0;
   for(const gr of groups){
-    const gw=gr.reduce((a,t)=>a+slot(t,look),0);
+    const gw=gr.reduce((a,it)=>a+it.w,0);
     if(l.length&&w+gw>R-L){out.push(l);l=[];w=0}
-    for(const t of gr){if(w+slot(t,look)>R-L){out.push(l);l=[];w=0}l.push(t);w+=slot(t,look)}
+    for(const it of gr){if(w+it.w>R-L){out.push(l);l=[];w=0}l.push(it);w+=it.w}
   }
   if(l.length)out.push(l);return out;
 }
-function blocks(s,look){
+
+/* ---------- Silben ----------
+   Getrennt wird nach gesungenen Silben (O-fen, nicht nur Ofen), deshalb eigene Regeln statt eines
+   Trennwörterbuchs. Verwendet wird das Ergebnis nur, wenn es genau zur Anzahl der Zahlen passt. */
+const VOWEL=/[aeiouyäöüàáâèéêìíòóôùú]/;
+const TWO={de:/^(ie|ei|ai|au|eu|äu|ee|aa|oo|ey|ay)/,en:/^(ie|ei|ai|au|eu|ee|oo|ey|ay|ou|ea|oa|oy|oi)/};
+function splitWord(word,lang){
+  const lo=word.toLowerCase(),nuclei=[];
+  for(let i=0;i<lo.length;i++){
+    if(!VOWEL.test(lo[i])||(lo[i]==='u'&&lo[i-1]==='q')||(lo[i]==='y'&&VOWEL.test(lo[i+1]||'')&&!VOWEL.test(lo[i-1]||'')))continue;
+    const n=TWO[lang].test(lo.slice(i))?2:1;
+    nuclei.push([i,i+n]);i+=n-1;
+  }
+  // Englisch: stummes e am Ende (like, rides), aber nicht in little oder rises
+  if(lang==='en'&&nuclei.length>1&&/[^aeiouy]e[sd]?[^a-z]*$/.test(lo)&&!/[^aeiouy]les?[^a-z]*$/.test(lo)&&!/([sxz]|ch|sh|[cg])es[^a-z]*$/.test(lo)&&!/[td]ed[^a-z]*$/.test(lo))nuclei.pop();
+  const cuts=[];
+  for(let k=1;k<nuclei.length;k++){
+    const a=nuclei[k-1][1],b=nuclei[k][0],mid=lo.slice(a,b);
+    // Was zur nächsten Silbe gehört: ein Konsonant oder eine feste Verbindung
+    let on=(mid.match(/(sch|ch|ck|ph|th|qu|[bdfgkpt]r|[bfgkp]l|[a-zß])$/)||[''])[0];
+    if(on.length===2&&on[1]==='l'&&/^l(ich|ein|ing|os)/.test(lo.slice(b-1)))on='l';
+    if(lang==='en'&&/[bcdfgkptz]l$/.test(mid)&&/^e[sd]?[^a-z]*$/.test(lo.slice(b)))on=mid.slice(-2);   // lit-tle, jin-gle
+    cuts.push(b-on.length);
+  }
+  const out=[];let from=0;for(const c of cuts){out.push(word.slice(from,c));from=c}
+  out.push(word.slice(from));return out;
+}
+/* Liedtext auf n Zahlen verteilen. Ergebnis je Zahl: {s: Silbe, hy: Wort geht weiter} oder null, wenn es
+   nicht passt. Von Hand: "-" trennt im Wort, "_" hält die Silbe über eine weitere Zahl. */
+function tryFit(text,lang,deep){
   const out=[];
+  for(const w of clean(text).split(/\s+/).filter(Boolean)){
+    if(!/[\p{L}…_]/u.test(w)){if(out.length)out.at(-1).s+=' '+w;continue}   // einzelne Satzzeichen
+    const given=/[\p{L}]-[\p{L}]/u.test(w)||w.includes('_');
+    let parts=given?w.split(/(?<=[\p{L}_])-(?=[\p{L}])/u):lang?splitWord(w,lang):[w];
+    if(given&&deep)parts=parts.flatMap(p=>splitWord(p,lang));   // Bi-Ba-Butzemann
+    parts.forEach((p,i)=>{
+      const s=p.replace(/_/g,''),hold=(p.match(/_/g)||[]).length;
+      if(s||!out.length)out.push({s,hy:i<parts.length-1});
+      for(let k=0;k<hold;k++)out.push({s:'',hy:false});
+    });
+  }
+  return out;
+}
+/* Sprache des ganzen Lieds, damit englische Regeln keine deutsche Zeile zurechtbiegen */
+const EN=new Set('the and you to of is are was what how when we my me she he they with for all oh happy like this that your our'.split(' '));
+const DE=new Set('der die das und ich du ist ein eine nicht im den dem mit wir sie er es zu auf von so sind war dein mein'.split(' '));
+function language(rows){
+  let n=0;
+  for(const r of rows||[])for(const w of String(r.t||'').toLowerCase().match(/\p{L}+/gu)||[])n+=EN.has(w)?1:DE.has(w)||/[äöüß]/.test(w)?-1:0;
+  return n>0?'en':'de';
+}
+function syllables(text,n,lang='de'){
+  if(!n||!String(text||'').trim())return{fit:null,count:0};
+  // zuerst gelten die Trennungen von Hand, der Rest automatisch; zuletzt nur die von Hand
+  const tries=[tryFit(text,lang),tryFit(text,lang,true),...(/[\p{L}]-[\p{L}]|_/u.test(text)?[tryFit(text,'')]:[])];
+  return{fit:tries.find(t=>t.length===n)||null,count:tries[0].length};
+}
+const countNotes=ts=>ts.filter(t=>/[1-7]/.test(t)).length;
+/* Zeichen mit Breite und Silbe. Breite Silben schieben die Zahlen auseinander. */
+function layoutRow(ts,text,look,lang){
+  const {fit}=syllables(text,countNotes(ts),lang);let i=0;
+  return{fit:!!fit,items:ts.map(t=>{
+    const it={t,w:slot(t,look)};
+    if(fit&&/[1-7]/.test(t)){Object.assign(it,fit[i++]);it.sw=width(it.s,LYR,0);it.w=Math.max(it.w,it.sw+(it.hy?2.6:1.6))}
+    return it;
+  })};
+}
+function blocks(s,look){
+  const out=[],lang=language(s.rows);
   wrap(s.title||'Ohne Titel',HEAD,1).forEach((t,i,a)=>out.push({h:i===a.length-1?9:7.5,ops:[{k:'t',x:L,y:5,s:HEAD,b:1,c:'#0a0a0a',v:t}]}));
   for(const r of s.rows||[]){
     const ts=toks(r.n),ops=[];let y=ts.length?0:1.4;
-    const z=look.size;
-    for(const line of noteLines(ts,look)){
+    const z=look.size,{fit,items}=layoutRow(ts,r.t,look,lang);
+    for(const line of noteLines(items)){
       let x=L-1.9*z;const base=y+6.6*z;
-      for(const t of line){
-        const m=x+slot(t,look)/2,c=colOf(t,look);x+=slot(t,look);
+      const h=(line.some(it=>it.t[1]===',')?9.8:8.8)*z;   // Platz für den Punkt unten
+      line.forEach(({t,w,s,sw,hy},i)=>{
+        const m=x+w/2,c=colOf(t,look);x+=w;
         if(t==='|')ops.push({k:'l',x1:m,y1:base-4.6*z,x2:m,y2:base+.6*z,w:.3,c:'#a3a3a3'});
         else if(t==='-')ops.push({k:'l',x1:m-1.6*z,y1:base-2*z,x2:m+1.6*z,y2:base-2*z,w:.45,c:'#737373'});
         else{ops.push({k:'t',x:m,y:base,s:NUM*z,b:1,c,v:t[0],mid:1});
           if(t[1])ops.push({k:'c',x:m,y:t[1]==="'"?base-5.5*z:base+1.5*z,r:.55*z,c})}
-      }
-      y+=(line.some(t=>t[1]===',')?9.8:8.8)*z;   // Platz für den Punkt unten
+        if(s)ops.push({k:'t',x:m,y:y+h+3.2,s:LYR,c:'#525252',v:s,mid:1});
+        if(hy){   // Trennstrich in der Mitte bis zur nächsten Silbe
+          const n=line.slice(i+1).findIndex(o=>o.s),gap=n<0?0:line.slice(i+1,i+1+n).reduce((a,o)=>a+o.w,0);
+          const to=n<0?x:x+gap+(line[i+1+n].w-line[i+1+n].sw)/2;
+          ops.push({k:'t',x:(m+sw/2+to)/2,y:y+h+3.2,s:LYR,c:'#525252',v:'-',mid:1});
+        }
+      });
+      y+=h+(fit?4.8:0);
     }
-    for(const t of wrap(r.t,LYR,!ts.length)){ops.push({k:'t',x:L,y:y+3.2,s:LYR,b:!ts.length,c:ts.length?'#525252':'#0a0a0a',v:t});y+=4.8}
+    if(!fit)for(const t of wrap(String(r.t||'').replace(/_/g,''),LYR,!ts.length)){ops.push({k:'t',x:L,y:y+3.2,s:LYR,b:!ts.length,c:ts.length?'#525252':'#0a0a0a',v:t});y+=4.8}
     if(ops.length)out.push({h:y+(ts.length?1.6:.4),ops});
   }
   return out;
@@ -165,6 +241,6 @@ function convert(text){
 const toText=rows=>rows.filter(r=>r.n.length||r.t).map((r,i)=>r.n.length?r.n.map(out).join(' ')+(r.t?'\n'+r.t:''):(i?'\n':'')+r.t).join('\n');
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-const Core={L,R,TOP,BOT,UP,DN,LOOK,SIZES,NOTE,esc,toks,clean,goodLook,blocks,groups,paginate,preview,svgOp,out,isNotes,scan,parse,convert,toText,newId};
+const Core={L,R,TOP,BOT,UP,DN,LOOK,SIZES,NOTE,esc,toks,clean,goodLook,blocks,groups,paginate,preview,svgOp,out,isNotes,scan,parse,convert,toText,syllables,countNotes,language,newId};
 if(typeof module!=='undefined'&&module.exports)module.exports=Core;else root.Core=Core;
 })(typeof window!=='undefined'?window:globalThis);

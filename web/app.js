@@ -1,7 +1,7 @@
 'use strict';
 /* Oberfläche: Liste, Blätter, Eingabe, Kategorien, Aussehen. Rechnen und Layout stehen in core.js. */
 {
-const {L,R,UP,DN,LOOK,SIZES,NOTE,esc,toks,goodLook,groups,paginate,preview,svgOp,out,parse,convert,toText,newId}=Core;
+const {L,R,UP,DN,LOOK,SIZES,NOTE,esc,toks,goodLook,groups,paginate,preview,svgOp,out,parse,convert,toText,syllables,countNotes,language,newId}=Core;
 const {api,savePdf}=Drum;
 const $=i=>document.getElementById(i);
 const icon=n=>`<svg class="i"><use href="#${n}"/></svg>`;
@@ -83,10 +83,14 @@ function modeUi(){
 }
 function textUi(){
   const bad=E.text.split(/\n/).findIndex(l=>/[089]/.test(l)&&NOTE.test(l.replace(/[089]/g,'1')));
+  const rows=parse(E.text),lang=language(rows);
+  // erste Zeile, deren Silben nicht zu den Zahlen passen
+  const off=rows.map(r=>({t:r.t,n:countNotes(r.n)})).find(r=>r.n&&r.t&&!syllables(r.t,r.n,lang).fit);
   $('hint').className='hint'+(bad<0?'':' bad');
-  $('hint').textContent=bad<0?'Der Liedtext kommt unter die Zahlen. Eine Leerzeile davor macht eine Überschrift.'
-    :`Zeile ${bad+1} enthält 0, 8 oder 9. Es gehen nur die Zahlen 1 bis 7.`;
-  $('prev').innerHTML=preview(parse(E.text).map(r=>({n:r.n.join(' '),t:r.t})),look);
+  $('hint').textContent=bad>=0?`Zeile ${bad+1} enthält 0, 8 oder 9. Es gehen nur die Zahlen 1 bis 7.`
+    :off?`„${off.t}“ hat ${off.n===1?'1 Zahl':off.n+' Zahlen'}, erkannt ${syllables(off.t,off.n,lang).count===1?'wurde 1 Silbe':'wurden '+syllables(off.t,off.n,lang).count+' Silben'}. Hilf mit Al-le nach, oder mit wer_ für eine Silbe auf zwei Zahlen.`
+    :'Der Liedtext kommt unter die Zahlen, die Silben ordnen sich von selbst zu. Eine Leerzeile davor macht eine Überschrift.';
+  $('prev').innerHTML=preview(rows.map(r=>({n:r.n.join(' '),t:r.t})),look);
 }
 $('ta').addEventListener('input',e=>{
   const ta=e.target,v=ta.value;

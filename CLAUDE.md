@@ -13,6 +13,7 @@
 - Fenster mit Feldern über `openQuiet` öffnen, sonst springt am iPhone die Tastatur auf. Das Bearbeiten beginnt immer im Reiter „Text“.
 - `server/`: Node ohne Abhängigkeiten. Gespeichert wird nur über `Store.change` (nacheinander, erst Platte, dann Speicher). `start.json` sind die Lieder für den allerersten Start.
 - Töne werden als `5,` (tief), `1` (Mitte), `1'` (hoch), `|` (Gruppe) und `-` (klingen lassen) gespeichert. Im Textfeld stehen dafür die Zeichen U+0323 und U+0307.
+- Silben (`splitWord`, `syllables`, `layoutRow` in `web/core.js`): automatisch nach Sprechsilben, Deutsch oder Englisch je Lied (`language`). Zugeordnet wird nur, wenn die Anzahl genau zu den Zahlen passt, sonst steht der Text am Stück darunter. Von Hand: `Al-le` trennt, `wer_` hält eine Silbe über die nächste Zahl. Der gespeicherte Text bleibt unverändert.
 - Die Trommel hat 15 Zungen: tief 3 bis 7, Mitte 1 bis 7, hoch 1 bis 3 (E3 bis E5). Das Tastenfeld bietet nur diese an, andere Töne in vorhandenen Liedern bleiben gültig.
 - Aussehen: `TONGUES` in `web/app.js` zeichnet die Trommel mit der echten Lage der Zungen. Die Farbfelder nie neu erzeugen, solange das Fenster offen ist, sonst schließt sich die Farbauswahl.
 - Kein Abspielen von Liedern: Die Zahlen enthalten keinen Rhythmus (Entscheidung vom 25.12.2026).
