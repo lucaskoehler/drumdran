@@ -123,14 +123,3 @@ test('Oberfläche: Sicherheitsregeln, Zwischenspeicher, kein Zugriff außerhalb 
     assert.ok([400, 404].includes(x.status) && !x.text.includes('drumdran"'), p);
   }
 });
-
-test('Eigene Aufnahmen: nur passende Namen aus data/klaenge', async t => {
-  const dataDir = tmp(), { call } = await run(t, { dataDir });
-  assert.deepEqual((await call('GET', '/api/klaenge')).json, { files: [] });
-  fs.mkdirSync(path.join(dataDir, 'klaenge'));
-  for (const n of ['c4.m4a', 'H3.mp3', 'c9.mp3', 'notiz.txt']) fs.writeFileSync(path.join(dataDir, 'klaenge', n), 'x');
-  assert.deepEqual((await call('GET', '/api/klaenge')).json.files, ['H3.mp3', 'c4.m4a']);
-  const r = await call('GET', '/klaenge/c4.m4a');
-  assert.deepEqual([r.status, r.headers.get('content-type')], [200, 'audio/mp4']);
-  for (const p of ['/klaenge/notiz.txt', '/klaenge/..%2fmappe.json', '/klaenge/', '/klaenge/d4.mp3']) assert.equal((await call('GET', p)).status, 404, p);
-});

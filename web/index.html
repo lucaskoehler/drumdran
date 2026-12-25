@@ -23,7 +23,7 @@
 </div></nav>
 
 <dialog id="ed" aria-labelledby="edh">
-<div class="top"><button class="btn ghost" id="close" aria-label="Schließen"><svg class="i"><use href="#x"/></svg></button><h2 id="edh">Neues Lied</h2><span id="edplay"></span><button class="btn pri" id="save">Speichern</button></div>
+<div class="top"><button class="btn ghost" id="close" aria-label="Schließen"><svg class="i"><use href="#x"/></svg></button><h2 id="edh">Neues Lied</h2><button class="btn pri" id="save">Speichern</button></div>
 <div id="body">
 <label for="title">Titel</label><input id="title" autocomplete="off" maxlength="80" placeholder="Wie heißt das Lied?">
 <label for="cat">Kategorie</label><div class="sel"><select id="cat"></select><svg class="i"><use href="#down"/></svg></div>
@@ -45,8 +45,6 @@
 <div id="toast" popover="manual" role="status"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><!-- Lucide icons -->
-<symbol id="play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
-<symbol id="pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
 <symbol id="pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/></symbol>
 <symbol id="palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></symbol>
 <symbol id="list" viewBox="0 0 24 24"><path d="M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13"/></symbol>
@@ -68,7 +66,6 @@
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="core.js"></script>
 <script src="api.js"></script>
-<script src="player.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

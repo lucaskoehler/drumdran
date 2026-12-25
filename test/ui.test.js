@@ -131,7 +131,6 @@ test('Fällt der Server beim Speichern aus, bleibt die Eingabe erhalten', async 
 });
 
 const row = (page, title) => page.locator('.li', { hasText: title });
-const ring = loc => loc.locator('.p').evaluate(e => 1 - parseFloat(e.style.strokeDashoffset));
 
 test('Liste: Antippen öffnet das Lied ohne Tastatur mit „Text“ vorn, das Symbol rechts springt zum Blatt', async t => {
   const page = await open(t, { hasTouch: true });
@@ -152,70 +151,10 @@ test('Liste: Antippen öffnet das Lied ohne Tastatur mit „Text“ vorn, das Sy
   assert.ok(y > 80 && y < 600, `Lied ist im Bild (${y})`);
 });
 
-test('Abspielen in der Liste: Pause, Weiter, Kreis, nur ein Lied gleichzeitig', async t => {
-  const page = await open(t);
-  const a = row(page, 'Alle meine Entchen').locator('.play'), b = row(page, 'Bruder Jakob').locator('.play');
-  await a.click();
-  assert.match(await a.getAttribute('aria-label'), /anhalten$/);
-  await page.waitForFunction(e => parseFloat(e.style.strokeDashoffset) < .95, await a.locator('.p').elementHandle());
-  assert.equal(await page.locator('#ed').isVisible(), false);
-  assert.equal(await page.getAttribute('[data-v=list]', 'aria-pressed'), 'true', 'Ansicht bleibt');
-  await a.click();
-  assert.match(await a.getAttribute('aria-label'), /abspielen$/);
-  await page.waitForTimeout(150);
-  const p = await ring(a); await page.waitForTimeout(400);
-  assert.equal(await ring(a), p, 'Pause hält den Fortschritt');
-  await a.click();
-  await page.waitForFunction(([e, p]) => 1 - parseFloat(e.style.strokeDashoffset) > p + .03, [await a.locator('.p').elementHandle(), p]);
-  await b.click();
-  assert.equal(await ring(a), 0);
-  assert.match(await a.getAttribute('aria-label'), /abspielen$/);
-  assert.match(await b.getAttribute('aria-label'), /anhalten$/);
-});
-
-test('Abspielen im Lied: klingende Zahl ist markiert, Ändern stoppt, am Ende springt der Knopf zurück', async t => {
-  const page = await open(t);
-  await page.click('#add'); const play = page.locator('#edplay .play');
-  await play.click();
-  await page.locator('#toast', { hasText: 'keine Zahlen' }).waitFor();
-  await page.fill('#ta', '1 2 3 4\nla');
-  await play.click();
-  await page.waitForFunction(() => document.querySelector('#prev .now')?.textContent === '2');
-  await page.click('[data-m=keys]');
-  await page.waitForFunction(() => document.querySelector('#rows .now')?.textContent === '4');
-  await page.waitForFunction(() => !document.querySelector('.now') && document.querySelector('#edplay .play').getAttribute('aria-label').endsWith('abspielen'));
-  await play.click(); await page.click('[data-k="5"]');
-  assert.match(await play.getAttribute('aria-label'), /abspielen$/, 'nach einer Änderung gestoppt');
-  await play.click(); await page.click('#close'); await page.click('#yes');
-  await page.waitForFunction(() => Drum.player.state().key === null);   // Verwerfen stoppt
-});
-
 test('Tastenfeld zeigt genau die 15 Zungen der Trommel', async t => {
   const page = await open(t);
   await page.click('#add'); await page.click('[data-m=keys]');
   const keys = await page.locator('#keys [data-k]').evaluateAll(l => l.map(b => b.dataset.k).filter(k => /\d/.test(k)));
   assert.deepEqual(keys, ["1'", "2'", "3'", '1', '2', '3', '4', '5', '6', '7', '3,', '4,', '5,', '6,', '7,']);
   await page.click('#close');
-});
-
-test('Eigene Aufnahmen klingen statt des erzeugten Tons, fehlende werden umgestimmt', async t => {
-  // eine Aufnahme: a4, 0,3 s Stille, dann 1 s Rechteckton
-  const rate = 8000, n = rate * 1.3, wav = Buffer.alloc(44 + n * 2);
-  wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40);
-  for (let i = rate * 0.3; i < n; i++) wav.writeInt16LE(Math.sin(i / rate * 440 * 2 * Math.PI) > 0 ? 8000 : -8000, 44 + i * 2);
-  const dir = path.join(dataDir, 'klaenge'); fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, 'a4.wav'), wav);
-  t.after(() => fs.rmSync(dir, { recursive: true }));
-  const page = await open(t);
-  await page.evaluate(() => {
-    window.starts = [];
-    const start = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (at, from) { starts.push([this.playbackRate.value, from]); return start.call(this, at, from); };
-  });
-  await page.click('#add'); await page.fill('#ta', "6 6\u0323"); await page.click('#edplay .play');
-  await page.waitForFunction(() => starts.length === 2);
-  const s = await page.evaluate(() => starts);
-  assert.ok(Math.abs(s[0][0] - 1) < 0.001 && Math.abs(s[1][0] - 0.5) < 0.001, JSON.stringify(s));
-  assert.ok(s[0][1] > 0.28 && s[0][1] < 0.31, 'Stille am Anfang wird übersprungen');
-  await page.click('#close'); await page.click('#yes');
 });

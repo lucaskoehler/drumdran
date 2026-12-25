@@ -10,8 +10,6 @@
  *   DELETE /api/songs/:id
  *   PUT    /api/cats/:id           Kategorie anlegen oder umbenennen  { name, pos }
  *   DELETE /api/cats/:id           die Lieder bleiben erhalten
- *   GET    /api/klaenge            eigene Aufnahmen aus data/klaenge  { files }
- *   GET    /klaenge/:datei         eine Aufnahme daraus
  *   PUT    /api/look               Aussehen  { hi, mid, lo, size, mode }
  *
  * Jede Änderung antwortet mit dem neuen Stand wie /api/mappe.
@@ -25,15 +23,13 @@ const pkg = require('../package.json');
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.ttf': 'font/ttf', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8'
 };
 const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
   "connect-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'self'", "form-action 'none'"
 ].join('; ');
-// Eigene Aufnahmen heißen wie der Ton: c4.m4a, h3.mp3 …
-const SOUND_RE = /^[a-h][345]\.(m4a|mp3|wav|ogg)$/i;
 const MAX_BODY = 2 * 1048576;
 
 function createApp(opts = {}) {
@@ -41,7 +37,6 @@ function createApp(opts = {}) {
   const webDir = path.join(__dirname, '..', 'web');
   const version = (process.env.DRUMDRAN_VERSION || pkg.version).replace(/^v/, '');
   const revision = (process.env.DRUMDRAN_REVISION || '').slice(0, 7);
-  const soundDir = path.join(dataDir, 'klaenge');
   const store = new Store(dataDir, opts.starter !== undefined ? opts.starter : require('./start.json'));
 
   const send = (res, status, body) => {
@@ -76,9 +71,6 @@ function createApp(opts = {}) {
     let run = null;
     if (kind === 'health' && single) run = { GET: health };
     else if (kind === 'mappe' && single) run = { GET: () => store.state() };
-    else if (kind === 'klaenge' && single) run = { GET: async () => ({
-      files: (await fs.promises.readdir(soundDir).catch(e => { if (e.code === 'ENOENT') return []; throw e; })).filter(n => SOUND_RE.test(n)).sort()
-    }) };
     else if (kind === 'look' && single) run = { PUT: async () => store.putLook(await readJson(req)) };
     else if (kind === 'songs' && item) run = {
       PUT: async () => store.putSong(id, await readJson(req)),
@@ -94,14 +86,14 @@ function createApp(opts = {}) {
     return send(res, 200, await run[m]());
   }
 
-  function serveStatic(req, res, pathname, root = webDir) {
+  function serveStatic(req, res, pathname) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'Methode nicht erlaubt.');
     let rel;
     try { rel = decodeURIComponent(pathname); } catch (e) { return fail(res, 400, 'Ungültiger Pfad.'); }
     if (rel.includes('\0')) return fail(res, 400, 'Ungültiger Pfad.');
     if (rel.endsWith('/')) rel += 'index.html';
-    const file = path.resolve(root, '.' + path.posix.normalize('/' + rel));
-    if (!file.startsWith(root + path.sep)) return fail(res, 404, 'Nicht gefunden.');
+    const file = path.resolve(webDir, '.' + path.posix.normalize('/' + rel));
+    if (!file.startsWith(webDir + path.sep)) return fail(res, 404, 'Nicht gefunden.');
     fs.stat(file, (err, st) => {
       if (err || !st.isFile()) return fail(res, 404, 'Nicht gefunden.');
       const ext = path.extname(file).toLowerCase();
@@ -127,8 +119,6 @@ function createApp(opts = {}) {
       try { p = new URL(req.url, 'http://localhost').pathname; } catch (e) { return fail(res, 400, 'Ungültige Adresse.'); }
       if (p === '/health') return send(res, 200, health());
       if (p === '/api' || p.startsWith('/api/')) return await api(req, res, p.slice(5).split('/').filter(Boolean));
-      // Aus dem Datenordner kommen nur Aufnahmen mit passendem Namen nach außen
-      if (p.startsWith('/klaenge/')) return SOUND_RE.test(p.slice(9)) ? serveStatic(req, res, p.slice(8), soundDir) : fail(res, 404, 'Nicht gefunden.');
       return serveStatic(req, res, p);
     } catch (e) {
       if (e instanceof StoreError) return fail(res, e.status, e.message);

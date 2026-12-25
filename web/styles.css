@@ -41,7 +41,7 @@ header .btn{margin-right:-10px}
 .gh .btn{min-height:60px;padding:0 16px;border-radius:0}
 .gh h2{font-size:18px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}
 .li{display:flex;align-items:stretch}.li+.li{border-top:1px solid var(--line)}
-.li .go{flex:1;border:0;background:none;text-align:left;padding:12px 0 10px 12px;min-height:64px}.li .go:active{background:var(--muted)}
+.li .go{flex:1;border:0;background:none;text-align:left;padding:12px 0 10px 16px;min-height:64px}.li .go:active{background:var(--muted)}
 .li b{display:block;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .li small{display:block;color:var(--soft);font:16px/1.7 Lied,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li i{position:relative;font-style:normal;display:inline-block;min-width:.68em;text-align:center}.li i::before,.li i::after{width:3px;height:3px;margin-left:-1.5px}.li .hi::before{top:3px}.li .lo::after{bottom:2px}
@@ -133,18 +133,4 @@ textarea::placeholder{color:var(--soft);font-size:16px}
 header{padding-top:max(10px,env(safe-area-inset-top))}
 .top{padding-top:max(8px,env(safe-area-inset-top))}
 
-/* ---------- Abspielen ---------- */
 dialog:focus{outline:none}
-.play{position:relative;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--acc);display:grid;place-items:center}
-.li .play{align-self:center;margin-left:12px}
-.play .i{width:18px;height:18px;fill:currentColor}
-.play:active{background:var(--muted)}
-.ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke:var(--line);stroke-width:2}
-.ring .p{stroke:var(--acc);stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
-.play.part .p{opacity:1}
-[data-mode=dark] .play{color:#e58ab8}[data-mode=dark] .ring .p{stroke:#e58ab8}
-.top h2{flex:1;text-align:center}
-#body .now,#prev .now{scroll-margin:90px}
-.n.now{background:var(--tint);border-radius:10px}
-#prev .now{paint-order:stroke;stroke:#f8c39d;stroke-width:3;stroke-linejoin:round}

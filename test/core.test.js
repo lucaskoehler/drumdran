@@ -96,14 +96,3 @@ test('Farben landen auf den richtigen Tönen', () => {
 test('Eigene Texte werden in der Vorschau maskiert', () => {
   assert.ok(!C.preview([{ n: '1', t: '<img src=x onerror=alert(1)>' }], C.LOOK).includes('<img'));
 });
-
-test('Abspielen: Schläge, Pausen, Zeilen und Tonhöhen', () => {
-  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} statt ${b}`);
-  const { notes, total } = C.schedule([{ n: "5, 1 | 6 -" }, { n: '', t: 'Refrain' }, { n: "- 1' 5'" }]);
-  const beat = notes[1].at;
-  assert.deepEqual(notes.map(n => Math.round(n.at / beat * 10) / 10), [0, 1, 2, 5.5, 6.5]);
-  near(total / beat, 7.5);
-  [196, 261.63, 440, 523.25, 783.99].forEach((f, i) => near(notes[i].freq, f));
-  assert.deepEqual(C.schedule([{ n: '', t: 'x' }]), { notes: [], total: 0 });
-  assert.equal(C.schedule([{ n: '- | -' }]).total, 0, 'nur Pausen ergeben kein Lied');
-});

@@ -163,27 +163,8 @@ function convert(text){
   return o.join('\n');
 }
 const toText=rows=>rows.filter(r=>r.n.length||r.t).map((r,i)=>r.n.length?r.n.map(out).join(' ')+(r.t?'\n'+r.t:''):(i?'\n':'')+r.t).join('\n');
-/* ---------- Abspielen ----------
-   Die Zahlen enthalten keine Notenlängen. Deshalb gilt: jede Zahl ist ein Schlag, – hält den Ton einen
-   Schlag länger (am Anfang ist es eine Pause), | zählt nicht, nach jeder Zeile ein halber Schlag zum Atmen. */
-const BEAT=.52,BREATH=.5;
-const STEPS=[0,2,4,5,7,9,11];   // C-Dur, 1 = C4
-const freq=t=>440*2**((60+STEPS[t[0]-1]+(t[1]==="'"?12:t[1]===','?-12:0)-69)/12);
-function schedule(rows){
-  const notes=[];let beat=0;
-  for(const r of rows){
-    const ts=toks(r.n);let played=false;
-    for(const t of ts){
-      if(t==='|')continue;
-      if(t!=='-')notes.push({at:beat*BEAT,freq:freq(t)});
-      beat++;played=true;
-    }
-    if(played)beat+=BREATH;
-  }
-  return{notes,total:notes.length?(beat-BREATH)*BEAT:0};
-}
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-const Core={L,R,TOP,BOT,UP,DN,LOOK,SIZES,NOTE,esc,toks,clean,goodLook,blocks,groups,paginate,preview,svgOp,out,isNotes,scan,parse,convert,toText,schedule,newId};
+const Core={L,R,TOP,BOT,UP,DN,LOOK,SIZES,NOTE,esc,toks,clean,goodLook,blocks,groups,paginate,preview,svgOp,out,isNotes,scan,parse,convert,toText,newId};
 if(typeof module!=='undefined'&&module.exports)module.exports=Core;else root.Core=Core;
 })(typeof window!=='undefined'?window:globalThis);
