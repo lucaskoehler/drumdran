@@ -48,7 +48,7 @@ test('Alle Knöpfe haben dieselbe Schriftgröße', async t => {
 
 test('Lied als Text einfügen, Punkt setzen, speichern, bearbeiten, löschen', async t => {
   const page = await open(t);
-  await page.click('#add'); await page.click('[data-m=text]');
+  await page.click('#add');
   await page.fill('#title', 'Mein <b>Lied</b>');
   await page.click('#ta'); await page.keyboard.insertText('• 5↓ | 1 1 3\n• Zweite Zeile: 1 2 –');
   assert.equal(await page.inputValue('#ta'), '5\u0323 | 1 1 3\n1 2 –\nZweite Zeile');
@@ -65,6 +65,7 @@ test('Lied als Text einfügen, Punkt setzen, speichern, bearbeiten, löschen', a
   await page.click('[data-k="7,"]'); await page.click('#save');
   await page.locator('#ed').waitFor({ state: 'hidden' });
   await page.locator('.li', { hasText: 'Mein <' }).locator('[data-edit]').click();
+  await page.click('[data-m=keys]');
   assert.equal(await page.locator('.row').first().locator('.n').count(), 6);
   await page.click('#del'); await page.click('#yes');
   await page.locator('.li b', { hasText: 'Mein <' }).waitFor({ state: 'detached' });
@@ -100,12 +101,12 @@ test('PDF der ganzen Mappe und einer einzelnen Seite', async t => {
 
 test('Farben und Dunkelmodus bleiben nach dem Neuladen', async t => {
   const page = await open(t);
-  await page.click('#lookb'); await page.click('[data-lk=hi][data-c="#1d4ed8"]'); await page.click('[data-mode=dark]');
+  await page.click('#lookb'); await page.fill('#c-hi', '#1d4ed8'); await page.click('[data-mode=dark]');
   await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/look')), page.click('#lok')]);
   await page.reload(); await page.locator('.card').first().waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'dark');
   await page.click('#lookb');
-  assert.equal(await page.getAttribute('[data-lk=hi][data-c="#1d4ed8"]', 'aria-pressed'), 'true');
+  assert.equal(await page.inputValue('#c-hi'), '#1d4ed8');
   await page.click('[data-mode=light]'); await page.click('#lok');
 });
 
@@ -127,4 +128,59 @@ test('Fällt der Server beim Speichern aus, bleibt die Eingabe erhalten', async 
   assert.ok(await page.locator('#ed').isVisible());
   await page.unroute('**/api/songs/**'); await page.click('#save');
   await page.locator('.li b', { hasText: 'Nicht verlieren' }).waitFor();
+});
+
+const row = (page, title) => page.locator('.li', { hasText: title });
+
+test('Liste: Antippen öffnet das Lied ohne Tastatur mit „Text“ vorn, das Symbol rechts springt zum Blatt', async t => {
+  const page = await open(t, { hasTouch: true });
+  await row(page, 'Amazing Grace').locator('.go').tap();
+  await page.locator('#ed').waitFor();
+  assert.equal(await page.inputValue('#title'), 'Amazing Grace');
+  assert.equal(await page.evaluate(() => document.activeElement.matches('input,textarea,select')), false, 'kein Feld hat den Fokus');
+  assert.deepEqual(await page.locator('[data-m]').allTextContents(), ['Text', 'Tasten']);
+  assert.ok(await page.locator('#ta').isVisible());
+  await page.click('[data-m=keys]'); await page.click('#close');
+  await page.click('#add');
+  assert.ok(await page.locator('#ta').isVisible(), 'beginnt immer mit Text');
+  assert.equal(await page.evaluate(() => document.activeElement.matches('input,textarea,select')), false);
+  await page.click('#close');
+  await row(page, 'Amazing Grace').locator('[data-go]').tap();
+  assert.equal(await page.getAttribute('[data-v=sheets]', 'aria-pressed'), 'true');
+  const y = await page.locator('.song[aria-label^="Amazing"]').evaluate(e => e.getBoundingClientRect().top);
+  assert.ok(y > 80 && y < 600, `Lied ist im Bild (${y})`);
+});
+
+test('Tastenfeld zeigt genau die 15 Zungen der Trommel', async t => {
+  const page = await open(t);
+  await page.click('#add'); await page.click('[data-m=keys]');
+  const keys = await page.locator('#keys [data-k]').evaluateAll(l => l.map(b => b.dataset.k).filter(k => /\d/.test(k)));
+  assert.deepEqual(keys, ["1'", "2'", "3'", '1', '2', '3', '4', '5', '6', '7', '3,', '4,', '5,', '6,', '7,']);
+  await page.click('#close');
+});
+
+test('Aussehen: Trommel mit 15 Zungen, Farbe je Gruppe über die Farbauswahl', async t => {
+  const page = await open(t);
+  await page.click('#lookb');
+  const drum = () => page.locator('.drum g').evaluateAll(l => l.map(g => [g.querySelector('text').textContent + (g.querySelector('circle') ? (g.classList.contains('t-hi') ? "'" : ',') : ''), getComputedStyle(g.querySelector('text')).fill]));
+  const before = await drum();
+  assert.deepEqual(before.map(d => d[0]).sort(), ["1'", "2'", "3'", '1', '2', '3', '4', '5', '6', '7', '3,', '4,', '5,', '6,', '7,'].sort());
+  assert.equal(await page.locator('#lbody input[type=color]').count(), 3);
+  const field = await page.locator('#c-lo').elementHandle();
+  await page.fill('#c-lo', '#00aa55');
+  for (const [i, [tone, color]] of (await drum()).entries()) assert.equal(color, tone.endsWith(',') ? 'rgb(0, 170, 85)' : before[i][1], tone);
+  assert.ok(await field.evaluate(e => e.isConnected), 'das Farbfeld bleibt bestehen, sonst schließt sich die Auswahl');
+  await page.click('#lreset');
+  assert.equal(await page.inputValue('#c-lo'), '#0a0a0a');
+  await page.click('#lok');
+});
+
+test('Silben: Vorschau ordnet zu, der Hinweis hilft, wenn es nicht aufgeht', async t => {
+  const page = await open(t);
+  await page.click('#add'); await page.fill('#ta', '1 2 3\nAlle Vögel');
+  assert.match(await page.textContent('#hint'), /„Alle Vögel“ hat 3 Zahlen, erkannt wurden 4 Silben/);
+  await page.fill('#ta', '1 2 3 4\nAlle Vögel');
+  assert.match(await page.textContent('#hint'), /ordnen sich von selbst zu/);
+  assert.deepEqual(await page.locator('#prev text').allTextContents(), ['1', 'Al', '-', '2', 'le', '3', 'Vö', '-', '4', 'gel']);
+  await page.click('#close'); await page.click('#yes');
 });

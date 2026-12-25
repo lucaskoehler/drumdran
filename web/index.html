@@ -27,7 +27,7 @@
 <div id="body">
 <label for="title">Titel</label><input id="title" autocomplete="off" maxlength="80" placeholder="Wie heißt das Lied?">
 <label for="cat">Kategorie</label><div class="sel"><select id="cat"></select><svg class="i"><use href="#down"/></svg></div>
-<div class="seg" role="group" aria-label="Eingabe"><button data-m="keys">Tasten</button><button data-m="text">Text</button></div>
+<div class="seg" role="group" aria-label="Eingabe"><button data-m="text">Text</button><button data-m="keys">Tasten</button></div>
 <div id="rows"></div>
 <div id="txt">
 <div class="dots"><button class="btn" id="dotup"><b class="hi">1</b>Punkt oben</button><button class="btn" id="dotdn"><b class="lo">1</b>Punkt unten</button></div>
@@ -39,7 +39,7 @@
 </div>
 <div id="keys"></div>
 </dialog>
-<dialog id="look" class="sheet" aria-labelledby="lookh"><h2 id="lookh">Aussehen</h2><div id="lprev"></div><div id="lbody"></div><div class="act"><button class="btn" id="lreset">Zurücksetzen</button><button class="btn pri" id="lok">Fertig</button></div></dialog>
+<dialog id="look" class="sheet" aria-labelledby="lookh"><h2 id="lookh">Aussehen</h2><div id="lbody"></div><div class="act"><button class="btn" id="lreset">Zurücksetzen</button><button class="btn pri" id="lok">Fertig</button></div></dialog>
 <dialog id="cd" class="sheet" aria-labelledby="cdh"><h2 id="cdh"></h2><label for="cname">Name</label><input id="cname" maxlength="30" autocomplete="off" placeholder="z. B. Kinderlieder"><div id="csongs"></div><button class="btn ghost red" id="cdel" style="width:100%;margin-top:12px"><svg class="i"><use href="#trash"/></svg>Kategorie löschen</button><div class="act"><button class="btn" id="cno">Abbrechen</button><button class="btn pri" id="cok">Speichern</button></div></dialog>
 <dialog id="ask" aria-labelledby="askh"><h2 id="askh"></h2><p id="askp"></p><div><button class="btn" id="no">Abbrechen</button><button class="btn red" id="yes"></button></div></dialog>
 <div id="toast" popover="manual" role="status"></div>

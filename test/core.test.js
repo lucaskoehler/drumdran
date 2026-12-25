@@ -96,3 +96,45 @@ test('Farben landen auf den richtigen Tönen', () => {
 test('Eigene Texte werden in der Vorschau maskiert', () => {
   assert.ok(!C.preview([{ n: '1', t: '<img src=x onerror=alert(1)>' }], C.LOOK).includes('<img'));
 });
+
+const syl = (text, n) => C.syllables(text, n, C.language([{ t: text }])).fit?.map(x => x.s + (x.hy ? '-' : '')).join(' ') ?? null;
+
+test('Silben: Deutsch und Englisch werden von selbst getrennt', () => {
+  for (const [t, n, want] of [
+    ['Alle meine Entchen', 6, 'Al- le mei- ne Ent- chen'],
+    ['Köpfchen in das Wasser,', 6, 'Köpf- chen in das Was- ser,'],
+    ['Hörst du nicht die Glocken?', 6, 'Hörst du nicht die Glo- cken?'],
+    ['wir betreten feuertrunken,', 8, 'wir be- tre- ten feu- er- trun- ken,'],
+    ['Tochter aus Elysium,', 7, 'Toch- ter aus E- ly- si- um,'],
+    ['Der Ofen, die Vögel, fröhlich täglich', 10, 'Der O- fen, die Vö- gel, fröh- lich täg- lich'],
+    ['Drei Chinesen mit dem Kontrabass', 9, 'Drei Chi- ne- sen mit dem Kon- tra- bass'],
+    ['Es tanzt ein Bi-Ba-Butzemann in unserm Haus herum', 14, 'Es tanzt ein Bi- Ba- But- ze- mann in un- serm Haus he- rum'],
+    ['Twinkle, twinkle, the little star', 8, 'Twin- kle, twin- kle, the lit- tle star'],
+    ['For auld lang syne, my dear', 8, null],
+    ['how I wonder what you are!', 7, 'how I won- der what you are!'],
+    ['Way, hey, and up she rises,', 7, 'Way, hey, and up she ri- ses,'],
+    ['in a one-horse open sleigh, hey!', 8, 'in a one- horse o- pen sleigh, hey!']
+  ]) assert.equal(syl(t, n), want);
+});
+
+test('Silben von Hand: Trennstrich und Unterstrich, sonst bleibt der Text am Stück', () => {
+  assert.equal(syl('like a dia-mond in the sky', 7), 'like a dia- mond in the sky');
+  assert.equal(syl('wer_ wohl', 3), 'wer  wohl');
+  assert.equal(syl('Alle meine', 3), null, 'nicht mit englischen Regeln zurechtbiegen');
+  assert.deepEqual(C.syllables('Alle meine', 3), { fit: null, count: 4 });
+  const texts = r => C.blocks({ title: 'x', rows: [r] }, C.LOOK)[1].ops.filter(o => o.s < 5 && o.k === 't').map(o => o.v);
+  assert.deepEqual(texts({ n: '1 2', t: 'Alle meine_' }), ['Alle meine'], 'Unterstrich wird nie gedruckt');
+  assert.deepEqual(texts({ n: '1 2', t: 'Alle' }), ['Al', '-', 'le']);
+});
+
+test('Silben stehen mittig unter ihrer Zahl und überlappen sich nicht', () => {
+  for (const [size] of C.SIZES) for (const s of starter.songs) for (const b of C.blocks(s, { ...C.LOOK, size }).slice(1)) {
+    const nums = b.ops.filter(o => o.k === 't' && o.b && o.mid), sy = b.ops.filter(o => o.k === 't' && !o.b && o.mid && o.v !== '-');
+    for (const o of sy) assert.ok(nums.some(n => Math.abs(n.x - o.x) < 0.001 && n.y < o.y), `${s.title}: ${o.v}`);
+    for (let i = 1; i < sy.length; i++) if (sy[i].y === sy[i - 1].y) assert.ok(sy[i].x - sy[i - 1].x >= (sy[i].v.length + sy[i - 1].v.length) * 0.56 * 3.9 / 2, `${s.title}: ${sy[i - 1].v} ${sy[i].v}`);
+  }
+});
+
+test('Alle mitgelieferten Liedtexte passen zu ihren Zahlen', () => {
+  for (const s of starter.songs) for (const r of s.rows) if (r.t && r.n) assert.ok(C.syllables(r.t, C.countNotes(C.toks(r.n)), C.language(s.rows)).fit, `${s.title}: ${r.t}`);
+});

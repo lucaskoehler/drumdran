@@ -72,7 +72,7 @@
     },
     {
      "n": "5 5 4 4 | 3 3 2 -",
-     "t": "like a diamond in the sky."
+     "t": "like a dia-mond in the sky."
     },
     {
      "n": "1 1 5 5 | 6 6 5 -",
@@ -208,19 +208,19 @@
    "rows": [
     {
      "n": "5, | 1 3 1 3 2 | 1 6, 5,",
-     "t": "Amazing grace, how sweet the sound,"
+     "t": "A-ma-zing_ grace, how sweet the sound,"
     },
     {
      "n": "5, | 1 3 1 3 2 | 5 -",
-     "t": "that saved a wretch like me!"
+     "t": "that saved a_ wretch like me!"
     },
     {
      "n": "3 | 5 3 5 3 1 | 5, 6, 1 1 6, 5,",
-     "t": "I once was lost, but now am found,"
+     "t": "I once_ was_ lost, but now_ am_ found,"
     },
     {
      "n": "5, | 1 3 1 3 2 | 1 -",
-     "t": "was blind, but now I see."
+     "t": "was blind, but_ now I see."
     }
    ]
   },
@@ -252,11 +252,11 @@
     },
     {
      "n": "6 | 5 3 3 1 | 2 1 2",
-     "t": "For auld lang syne, my dear,"
+     "t": "For auld_ lang_ syne, my dear,"
     },
     {
      "n": "6 | 5 3 3 5 | 6 -",
-     "t": "for auld lang syne,"
+     "t": "for auld_ lang_ syne,"
     },
     {
      "n": "1' | 5 3 3 1 | 2 1 2",
@@ -264,7 +264,7 @@
     },
     {
      "n": "3 | 1 6, 6, 5, | 1 -",
-     "t": "for auld lang syne."
+     "t": "for auld_ lang_ syne."
     }
    ]
   },

@@ -113,11 +113,22 @@ textarea::placeholder{color:var(--soft);font-size:16px}
 .sheet{width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);border-radius:14px;margin:auto;padding:18px;overflow-y:auto}
 .sheet h2{font-size:18px;font-weight:600;margin-bottom:14px}
 .sheet h3{font-size:16px;font-weight:500;margin:16px 0 8px}
-.sw{display:grid;grid-template-columns:repeat(5,44px);justify-content:space-between;gap:8px}
-.sw button,.sw label{position:relative;width:44px;height:44px;margin:0;border-radius:50%;border:1px solid var(--line);padding:0;cursor:pointer;display:grid;place-items:center}
-.sw [aria-pressed=true],.sw .on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
-.sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.sw label:focus-within{outline:2px solid var(--ink);outline-offset:5px}
+/* Trommel: Zungen leicht in der Farbe ihrer Gruppe, die Zahl darin kräftig */
+.t-hi{--t:var(--t-hi)}.t-mid{--t:var(--t-mid)}.t-lo{--t:var(--t-lo)}
+.drum{display:block;width:min(270px,100%);height:auto;margin:0 auto 12px}
+.drum .body{fill:#f3dfa8;stroke:#2a2116;stroke-width:1.6}
+.drum .rope{fill:none;stroke:#dcc6a4;stroke-width:7;stroke-dasharray:3.2 1.4}
+.drum path{fill:color-mix(in oklab,var(--t) 26%,#f8ebc8);stroke:var(--t);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.drum text{font:800 15px Lied,Helvetica,Arial,sans-serif;text-anchor:middle;fill:var(--t)}
+.drum g circle{fill:var(--t)}
+.tones{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tone{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;margin:0;padding:8px 14px;cursor:pointer}
+.tone+.tone{border-top:1px solid var(--line)}
+.tone span{flex:1}.tone small{display:block;font-size:14px;font-weight:400;line-height:1.3;color:var(--soft)}
+.tone i{width:34px;height:34px;flex:none;border-radius:50%;background:var(--t);border:2px solid var(--bg);box-shadow:0 0 0 1.5px var(--soft)}
+.tone input{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;opacity:0;cursor:pointer}
+.tone:active{background:var(--muted)}.tone:focus-within:has(:focus-visible){outline:2px solid var(--ink);outline-offset:-3px;border-radius:12px}
+#lprev{margin-top:10px}
 .seg.three{grid-template-columns:repeat(3,1fr)}
 .act{display:flex;gap:10px;margin:10px -18px -18px;padding:12px 18px 18px;position:sticky;bottom:-18px;background:var(--bg)}.act .btn{flex:1;padding:0 10px}
 .chk{display:flex;align-items:center;gap:12px;min-height:46px;margin:0;font-weight:400;font-size:16px;border-top:1px solid var(--line);cursor:pointer}
@@ -132,3 +143,5 @@ textarea::placeholder{color:var(--soft);font-size:16px}
 /* ---------- Auf dem Home-Bildschirm: Ränder des iPhones ---------- */
 header{padding-top:max(10px,env(safe-area-inset-top))}
 .top{padding-top:max(8px,env(safe-area-inset-top))}
+
+dialog:focus{outline:none}

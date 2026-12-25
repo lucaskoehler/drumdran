@@ -2,6 +2,10 @@
 
 Liedermappe für die Zungentrommel (C-Dur, 15 Töne): Lieder als Zahlen eingeben, nach Kategorien ordnen, als einheitliche A4-Blätter ansehen und drucken. Fürs iPhone gebaut, läuft auf dem eigenen Server und braucht kein Konto.
 
+## Liedtext und Silben
+
+Der Liedtext steht unter den Zahlen, jede Silbe unter ihrem Ton. Die App trennt deutsche und englische Texte selbst. Passen Silben und Zahlen nicht zusammen, bleibt die Zeile am Stück, und beim Bearbeiten erscheint ein Hinweis. Dann hilft man von Hand nach: `dia-mond` trennt ein Wort, `wer_` hält eine Silbe über die nächste Zahl.
+
 ## Installation mit Portainer
 
 1. Weil das Image auf GitHub zuerst privat ist, braucht Portainer Zugriff auf `ghcr.io`. Ist dort unter **Registries** schon ein Token mit dem Recht `read:packages` hinterlegt, reicht das.
