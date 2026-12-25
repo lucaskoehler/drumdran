@@ -1,0 +1,130 @@
+'use strict';
+// Oberfläche im echten Browser, im Format eines iPhones, gegen den echten Server
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { start } = require('../server/index.js');
+
+let browser, app, base, dataDir;
+test.before(async () => {
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'drumdran-ui-'));
+  app = await start({ port: 0, host: '127.0.0.1', dataDir });
+  base = `http://127.0.0.1:${app.server.address().port}/`;
+  browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+});
+test.after(async () => { await browser?.close(); app?.server.closeAllConnections(); app?.server.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+
+async function open(t, opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 760 }, acceptDownloads: true, ...opts });
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(base);
+  await page.locator('.card').first().waitFor();
+  t.after(async () => { await ctx.close(); if (!opts.failing) assert.deepEqual(errors, [], 'keine Fehler im Browser'); });
+  return page;
+}
+const pdf = async (page, sel) => {
+  const [d] = await Promise.all([page.waitForEvent('download'), page.locator(sel).first().click()]);
+  return { name: d.suggestedFilename(), data: fs.readFileSync(await d.path()) };
+};
+
+test('Startet mit der Liste, jede Kategorie in einer Karte, hell und ohne Querscrollen', async t => {
+  const page = await open(t, { viewport: { width: 360, height: 700 }, colorScheme: 'dark' });
+  assert.deepEqual(await page.locator('.gh h2').allTextContents(), ['Kinderlieder', 'Weihnachtslieder', 'Ohne Kategorie']);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(246, 241, 243)');
+  assert.ok(await page.evaluate(() => document.fonts.check('800 16px Lied')), 'Liedschrift geladen');
+});
+
+test('Alle Knöpfe haben dieselbe Schriftgröße', async t => {
+  const page = await open(t);
+  const sizes = await page.evaluate(() => [...new Set([...document.querySelectorAll('button')].filter(b => !b.closest('#keys') || b.className === 'w').map(b => getComputedStyle(b).fontSize))]);
+  assert.deepEqual(sizes, ['16px']);
+});
+
+test('Lied als Text einfügen, Punkt setzen, speichern, bearbeiten, löschen', async t => {
+  const page = await open(t);
+  await page.click('#add'); await page.click('[data-m=text]');
+  await page.fill('#title', 'Mein <b>Lied</b>');
+  await page.click('#ta'); await page.keyboard.insertText('• 5↓ | 1 1 3\n• Zweite Zeile: 1 2 –');
+  assert.equal(await page.inputValue('#ta'), '5\u0323 | 1 1 3\n1 2 –\nZweite Zeile');
+  await page.evaluate(() => document.getElementById('ta').setSelectionRange(6, 6));
+  await page.click('#dotup');
+  assert.equal(await page.inputValue('#ta'), '5\u0323 | 1\u0307 1 3\n1 2 –\nZweite Zeile');
+  await page.click('#save');
+  await page.locator('.li b', { hasText: 'Mein <b>Lied</b>' }).waitFor();
+  const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'mappe.json'), 'utf8')).songs.find(s => s.title.startsWith('Mein'));
+  assert.deepEqual(saved.rows, [{ n: "5, | 1' 1 3", t: '' }, { n: '1 2 -', t: 'Zweite Zeile' }]);
+
+  await page.locator('.li', { hasText: 'Mein <' }).locator('[data-edit]').click();
+  await page.click('[data-m=keys]');
+  await page.click('[data-k="7,"]'); await page.click('#save');
+  await page.locator('#ed').waitFor({ state: 'hidden' });
+  await page.locator('.li', { hasText: 'Mein <' }).locator('[data-edit]').click();
+  assert.equal(await page.locator('.row').first().locator('.n').count(), 6);
+  await page.click('#del'); await page.click('#yes');
+  await page.locator('.li b', { hasText: 'Mein <' }).waitFor({ state: 'detached' });
+});
+
+test('Kategorie anlegen, Lieder zuordnen und wieder löschen', async t => {
+  const page = await open(t);
+  await page.click('[data-newcat]'); await page.fill('#cname', 'Ruhiges');
+  await page.locator('.chk', { hasText: 'Amazing Grace' }).click(); await page.click('#cok');
+  const card = page.locator('.card', { hasText: 'Ruhiges' });
+  await card.locator('b', { hasText: 'Amazing Grace' }).waitFor();
+  await page.click('[data-v=sheets]');
+  await page.locator('.cap', { hasText: 'Ruhiges, Deckblatt' }).waitFor();
+  await page.click('[data-v=list]');
+  await card.locator('[data-cat]').click(); await page.click('#cdel'); await page.click('#yes');
+  await card.waitFor({ state: 'detached' });
+  assert.equal(await page.locator('.card', { hasText: 'Ohne Kategorie' }).locator('b', { hasText: 'Amazing Grace' }).count(), 1);
+});
+
+test('PDF der ganzen Mappe und einer einzelnen Seite', async t => {
+  const page = await open(t);
+  const all = await pdf(page, '#pdf');
+  assert.equal(all.name, 'Drum und Dran.pdf');
+  const s = all.data.toString('latin1');
+  assert.ok(s.startsWith('%PDF-'));
+  await page.click('[data-v=sheets]');
+  assert.equal((s.match(/\/Type\s*\/Page\b/g) || []).length, await page.locator('.page').count(), 'so viele Seiten wie in der Ansicht');
+  assert.match(s, /\/BaseFont\s*\/\w*Lied/, 'Liedschrift ist eingebettet');
+  const one = await pdf(page, '[data-page="1"]');
+  assert.equal(one.name, 'Drum und Dran Kinderlieder Seite 1.pdf');
+  assert.equal((one.data.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length, 1);
+});
+
+test('Farben und Dunkelmodus bleiben nach dem Neuladen', async t => {
+  const page = await open(t);
+  await page.click('#lookb'); await page.click('[data-lk=hi][data-c="#1d4ed8"]'); await page.click('[data-mode=dark]');
+  await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/look')), page.click('#lok')]);
+  await page.reload(); await page.locator('.card').first().waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'dark');
+  await page.click('#lookb');
+  assert.equal(await page.getAttribute('[data-lk=hi][data-c="#1d4ed8"]', 'aria-pressed'), 'true');
+  await page.click('[data-mode=light]'); await page.click('#lok');
+});
+
+test('Änderungen vom anderen Gerät erscheinen beim Zurückkehren', async t => {
+  const a = await open(t), b = await open(t);
+  await a.click('[data-newcat]'); await a.fill('#cname', 'Vom iPad'); await a.click('#cok');
+  await a.locator('h2', { hasText: 'Vom iPad' }).waitFor();
+  await b.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await b.locator('h2', { hasText: 'Vom iPad' }).waitFor();
+});
+
+test('Fällt der Server beim Speichern aus, bleibt die Eingabe erhalten', async t => {
+  const page = await open(t, { failing: true });
+  await page.click('#add'); await page.fill('#title', 'Nicht verlieren');
+  await page.click('[data-m=keys]'); await page.click('[data-k="1"]');
+  await page.route('**/api/songs/**', r => r.abort());
+  await page.click('#save');
+  await page.locator('#toast', { hasText: 'konnte nicht gespeichert werden' }).waitFor();
+  assert.ok(await page.locator('#ed').isVisible());
+  await page.unroute('**/api/songs/**'); await page.click('#save');
+  await page.locator('.li b', { hasText: 'Nicht verlieren' }).waitFor();
+});

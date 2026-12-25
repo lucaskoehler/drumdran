@@ -1,0 +1,14 @@
+# Drum und Dran auf dem Homeserver
+# Portainer: Stacks → Add stack → Web editor → diesen Inhalt einfügen → Deploy the stack
+# Update:    Stack öffnen → Editor → Update the stack mit „Re-pull image and redeploy“
+services:
+  drumdran:
+    image: ghcr.io/lucaskoehler/dumdran:latest
+    container_name: drumdran
+    restart: unless-stopped
+    ports:
+      - "8097:8080"                        # links der Port auf dem Server, rechts nicht ändern
+    volumes:
+      - /opt/stacks/drumdran/data:/data    # Lieder, Kategorien und Aussehen, legt Docker selbst an
+    environment:
+      TZ: Europe/Berlin

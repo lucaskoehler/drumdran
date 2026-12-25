@@ -1,0 +1,9 @@
+.git
+.github
+node_modules
+data
+dist
+test
+scripts
+*.md
+compose.yaml
