@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Drum und Dran</title>
+<meta name="claude:search" content="Drum und Dran ist eine Liedermappe für die Zungentrommel (Tongue Drum) in C-Dur mit 15 Tönen. Startet mit einer Songliste nach Kategorien und wechselt zu fertigen A4-Blättern mit großen Zahlen und Liedtext. Lieder gibt man über ein Zahlenfeld oder als Text ein; jede Kategorie bekommt ein Deckblatt, Farben und Größe der Zahlen sind wählbar, gedruckt wird als PDF. Schlichtes, weißes Liederbuch mit Kategoriekarten in Apricot und beerenfarbenen Knöpfen, hell oder dunkel, Songbook.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* Liedschrift: Nunito (SIL Open Font License), ergänzt um Ziffern mit Punkt oben und unten */
+@font-face{font-family:Lied;src:url(lied-500.ttf);font-weight:400 599;font-display:swap}
+@font-face{font-family:Lied;src:url(lied-800.ttf);font-weight:600 900;font-display:swap}
+:root{color-scheme:light;
+--bg:light-dark(#fff,#231c20);--desk:light-dark(#f6f1f3,#151013);--muted:light-dark(#ece4e8,#33292f);--line:light-dark(#e4d9de,#43363d);
+--ink:light-dark(#1f1419,#f8f1f4);--soft:light-dark(#6d5c64,#b9a7af);
+--acc:light-dark(#8c2b5b,#b8477f);--tint:light-dark(#fbe2d0,#54362c);--tink:light-dark(#6b1f45,#ffdcc7);
+--pri:light-dark(#1f1419,#f8f1f4);--on:light-dark(#fff,#1f1419);--sel:light-dark(#fff,#55454d);--red:light-dark(#b91c1c,#fca5a5);
+--hi:currentColor;--mid:currentColor;--lo:currentColor}
+:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 Lied,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* Schriftgrößen: 26 Titel, 18 Überschriften, 16 Bedienung und Text, 14 Hinweise */
+button{font:500 16px/1.2 Lied,system-ui,sans-serif;color:inherit;cursor:pointer;touch-action:manipulation}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.pri:active{filter:brightness(.88)}
+.btn.ghost{background:none;border-color:transparent;min-height:44px;padding:0 10px}
+.btn.red{color:var(--red)}#ask .red{border-color:var(--red)}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:2;background:var(--desk);padding:10px 16px 12px}
+header>div,main{max-width:720px;margin:auto}
+h1{font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+header .h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+header .btn{margin-right:-10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--muted);border-radius:10px;padding:4px}
+.seg button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border:0;border-radius:7px;background:none;color:var(--soft);font-size:16px}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--tink);box-shadow:0 1px 3px #0003}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:16px}
+.card:first-child{margin-top:4px}
+.gh{background:var(--tint);color:var(--tink);display:flex;align-items:center;gap:12px;min-height:60px;padding-left:16px}
+.gh.rest{background:var(--muted);color:var(--ink)}
+.gh div{flex:1;padding:9px 0}.gh small{display:block;font-size:14px;line-height:1.3}
+.gh .btn{min-height:60px;padding:0 16px;border-radius:0}
+.gh h2{font-size:18px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}
+.li{display:flex;align-items:stretch}.li+.li{border-top:1px solid var(--line)}
+.li .go{flex:1;border:0;background:none;text-align:left;padding:12px 0 10px 16px;min-height:64px}.li .go:active{background:var(--muted)}
+.li b{display:block;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.li small{display:block;color:var(--soft);font:16px/1.7 Lied,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li i{position:relative;font-style:normal;display:inline-block;min-width:.68em;text-align:center}.li i::before,.li i::after{width:3px;height:3px;margin-left:-1.5px}.li .hi::before{top:3px}.li .lo::after{bottom:2px}
+.li .btn{border-radius:0;color:var(--soft);padding:0 16px}
+.none{padding:16px;color:var(--soft);font-size:16px}
+.newcat{margin-top:16px;width:100%}
+main{padding:0 16px 120px}.page>svg{scroll-margin-top:120px}
+.card.page{padding:12px 12px 4px;background:var(--muted)}
+.page>svg{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
+.song{cursor:pointer}.song rect{fill:transparent}.song:focus-visible rect{fill:#0000000d}@media(hover:hover){.song:hover rect{fill:#0000000a}}.song:focus-visible{outline:none}
+.cap{display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:16px;padding-left:4px}
+.cap .btn{font-size:16px}
+.empty{text-align:center;padding:64px 20px;color:var(--soft)}
+.empty .i{width:36px;height:36px;margin-bottom:12px}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px max(12px,env(safe-area-inset-bottom))}
+.bar div{max-width:688px;margin:auto;display:flex;gap:10px}
+.bar .btn{padding:0 14px}.bar .pri{flex:1}
+</style>
+<header><div><div class="h"><h1>Drum und Dran</h1><button class="btn ghost" id="lookb"><svg class="i"><use href="#palette"/></svg>Aussehen</button></div>
+<div class="seg" role="group" aria-label="Ansicht"><button data-v="list" aria-pressed="true"><svg class="i"><use href="#list"/></svg>Liste</button><button data-v="sheets" aria-pressed="false"><svg class="i"><use href="#file"/></svg>Blätter</button></div></div></header>
+<main id="pages"><div class="empty">Lieder werden geladen …</div></main>
+<nav class="bar"><div>
+<button class="btn pri" id="add" disabled><svg class="i"><use href="#plus"/></svg>Neues Lied</button>
+<button class="btn" id="pdf" disabled><svg class="i"><use href="#printer"/></svg>Mappe drucken</button>
+</div></nav>
+
+<style>
+dialog{border:0;padding:0;color:var(--ink);background:var(--bg)}
+dialog::backdrop{background:#0008}
+#ed{width:100%;max-width:560px;height:100dvh;max-height:none;margin:0 auto}
+#ed[open]{display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-bottom:1px solid var(--line)}
+.top h2{font-size:18px;font-weight:600}
+.top .btn{min-height:44px}
+#body{flex:1;overflow-y:auto;padding:16px;background:var(--desk);overscroll-behavior:contain}
+label{display:block;font-size:16px;font-weight:500;margin-bottom:6px}
+input{width:100%;height:46px;font:16px Lied,system-ui,sans-serif;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+input::placeholder{color:var(--soft)}
+.row{background:var(--bg);border:1px solid var(--line);border-radius:12px;margin-top:12px;overflow:hidden}
+.row.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.notes{display:flex;flex-wrap:wrap;align-items:center;min-height:56px;padding:6px 10px;cursor:pointer}
+.n{position:relative;font-size:22px;font-weight:500;line-height:44px;min-width:26px;text-align:center}
+.n.sep{color:var(--soft);min-width:18px}
+.hi{color:var(--hi)}.lo{color:var(--lo)}.mid{color:var(--mid)}
+.hi::before,.lo::after{content:"";position:absolute;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+.hi::before{top:4px}.lo::after{bottom:4px}
+.cur{width:2px;height:28px;background:var(--acc);animation:b 1.1s steps(2,jump-none) infinite}@keyframes b{to{opacity:0}}
+.ph{color:var(--soft);padding-left:4px}
+.lyr{display:flex;border-top:1px solid var(--line)}
+.lyr input{border:0;border-radius:0;background:none}
+.lyr input:focus-visible{outline-offset:-3px}
+.lyr .btn{border-radius:0;color:var(--soft);padding:0 14px}
+#del{margin:20px 0 8px;width:100%}
+#keys{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:10px 10px max(12px,env(safe-area-inset-bottom));background:var(--muted);border-top:1px solid var(--line)}
+#keys button{position:relative;height:56px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:21px;padding:0;display:flex;align-items:center;justify-content:center;gap:6px}
+#keys .hi,#keys .mid,#keys .lo{height:56px;border:2px solid var(--tink);border-top-width:1px;border-top-color:var(--line);border-radius:6px 6px 28px 28px;font-size:23px;font-weight:600;padding-bottom:4px}
+#keys .sep{height:56px;border-color:transparent;background:none;color:var(--ink);font-size:24px}
+#keys .hi::before{top:6px}#keys .lo::after{bottom:6px}
+#keys .w{height:56px}
+#keys button:active{background:var(--acc);color:#fff}
+#keys .hi:active,#keys .mid:active,#keys .lo:active{animation:ring .45s ease-out}
+@keyframes ring{from{box-shadow:0 0 0 0 var(--acc)}to{box-shadow:0 0 0 12px transparent}}
+#keys .w{grid-column:span 2;font-size:16px}
+#keys p{grid-column:1/-1;font-size:14px;line-height:1.35;color:var(--soft);text-align:center}
+#ed.typing #keys{display:none}
+select{width:100%;height:46px;font:16px Lied,system-ui,sans-serif;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 40px 0 12px;appearance:none;-webkit-appearance:none}
+.sel{position:relative;margin-bottom:16px}.sel .i{position:absolute;right:12px;top:13px;pointer-events:none;color:var(--soft)}
+#title{margin-bottom:16px}
+#txt{display:none;margin-top:12px}
+#ed.text #txt{display:block}#ed.text #rows,#ed.text #keys{display:none}
+.dots{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;top:-16px;z-index:1;background:var(--desk);padding:8px 0}
+.dots .btn{padding:0 8px;font-size:16px}
+.dots b{position:relative;font-size:19px;width:18px;line-height:34px;font-weight:500}
+textarea{display:block;width:100%;min-height:236px;font:22px/1.75 Lied,system-ui,sans-serif;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical;overflow-x:hidden}
+textarea::placeholder{color:var(--soft);font-size:16px}
+.hint{font-size:14px;color:var(--soft);margin:8px 0 14px}.hint.bad{color:var(--red)}
+.prev{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+.sheet{width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);border-radius:14px;margin:auto;padding:18px;overflow-y:auto}
+.sheet h2{font-size:18px;font-weight:600;margin-bottom:14px}
+.sheet h3{font-size:16px;font-weight:500;margin:16px 0 8px}
+.sw{display:grid;grid-template-columns:repeat(5,44px);justify-content:space-between;gap:8px}
+.sw button,.sw label{position:relative;width:44px;height:44px;margin:0;border-radius:50%;border:1px solid var(--line);padding:0;cursor:pointer;display:grid;place-items:center}
+.sw [aria-pressed=true],.sw .on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sw label:focus-within{outline:2px solid var(--ink);outline-offset:5px}
+.seg.three{grid-template-columns:repeat(3,1fr)}
+.act{display:flex;gap:10px;margin:10px -18px -18px;padding:12px 18px 18px;position:sticky;bottom:-18px;background:var(--bg)}.act .btn{flex:1;padding:0 10px}
+.chk{display:flex;align-items:center;gap:12px;min-height:46px;margin:0;font-weight:400;font-size:16px;border-top:1px solid var(--line);cursor:pointer}
+.chk input{width:22px;height:22px;flex:none;accent-color:var(--acc);margin:0}
+.chk span{flex:1;overflow-wrap:anywhere}.chk small{color:var(--soft);font-size:14px}
+#ask{width:min(340px,calc(100% - 32px));border-radius:14px;padding:20px;margin:auto}
+#ask h2{font-size:18px;font-weight:600}
+#ask p{color:var(--soft);margin:6px 0 18px}
+#ask div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#toast{position:fixed;left:16px;right:16px;bottom:92px;margin:auto;width:fit-content;max-width:420px;height:fit-content;inset-block-start:auto;background:var(--pri);color:var(--on);padding:12px 16px;border:0;border-radius:10px;font-size:16px}
+</style>
+<dialog id="ed" aria-labelledby="edh">
+<div class="top"><button class="btn ghost" id="close" aria-label="Schließen"><svg class="i"><use href="#x"/></svg></button><h2 id="edh">Neues Lied</h2><button class="btn pri" id="save">Speichern</button></div>
+<div id="body">
+<label for="title">Titel</label><input id="title" autocomplete="off" maxlength="80" placeholder="Wie heißt das Lied?">
+<label for="cat">Kategorie</label><div class="sel"><select id="cat"></select><svg class="i"><use href="#down"/></svg></div>
+<div class="seg" role="group" aria-label="Eingabe"><button data-m="keys">Tasten</button><button data-m="text">Text</button></div>
+<div id="rows"></div>
+<div id="txt">
+<div class="dots"><button class="btn" id="dotup"><b class="hi">1</b>Punkt oben</button><button class="btn" id="dotdn"><b class="lo">1</b>Punkt unten</button></div>
+<textarea id="ta" aria-label="Zahlen und Liedtext" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="1 2 3 4 | 5 5&#10;Alle meine Entchen"></textarea>
+<p class="hint" id="hint"></p>
+<div id="prev"></div>
+</div>
+<button class="btn red" id="del"><svg class="i"><use href="#trash"/></svg>Lied löschen</button>
+</div>
+<div id="keys"></div>
+</dialog>
+<dialog id="look" class="sheet" aria-labelledby="lookh"><h2 id="lookh">Aussehen</h2><div id="lprev"></div><div id="lbody"></div><div class="act"><button class="btn" id="lreset">Zurücksetzen</button><button class="btn pri" id="lok">Fertig</button></div></dialog>
+<dialog id="cd" class="sheet" aria-labelledby="cdh"><h2 id="cdh"></h2><label for="cname">Name</label><input id="cname" maxlength="30" autocomplete="off" placeholder="z. B. Kinderlieder"><div id="csongs"></div><button class="btn ghost red" id="cdel" style="width:100%;margin-top:12px"><svg class="i"><use href="#trash"/></svg>Kategorie löschen</button><div class="act"><button class="btn" id="cno">Abbrechen</button><button class="btn pri" id="cok">Speichern</button></div></dialog>
+<dialog id="ask" aria-labelledby="askh"><h2 id="askh"></h2><p id="askp"></p><div><button class="btn" id="no">Abbrechen</button><button class="btn red" id="yes"></button></div></dialog>
+<div id="toast" popover="manual" role="status"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><!-- Lucide icons -->
+<symbol id="pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/></symbol>
+<symbol id="palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M12 10v6M9 13h6M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+<symbol id="dir" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM12 9l6 6M18 9l-6 6"/></symbol>
+<symbol id="enter" viewBox="0 0 24 24"><path d="M20 4v7a4 4 0 0 1-4 4H4M9 10l-5 5 5 5"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+</svg>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const icon=n=>`<svg class="i"><use href="#${n}"/></svg>`;
+
+/* Ein Lied: {title, pos, cat, rows:[{n:"5, 1 2 | 1' -", t:"Liedtext"}]}
+   Töne: 5, = tief   1 = Mitte   1' = hoch   | = Trennstrich   - = klingen lassen */
+const UP='\u0307',DN='\u0323';   // Punkt oben / unten im Textfeld
+const valid=/^([1-7][,']?|\||-)$/;
+const toks=n=>String(n||'').split(/\s+/).filter(t=>valid.test(t));
+const clean=s=>String(s||'').normalize('NFC').replace(/[^\x20-\x7e\xa1-\xff–—‘’‚“”„…•€]/g,'');
+
+/* ---------- Seitenlayout in mm: gilt für Vorschau und PDF ---------- */
+const LOOK={hi:'#0a0a0a',mid:'#0a0a0a',lo:'#0a0a0a',size:1,mode:'light'};
+const SIZES=[[.86,'Klein'],[1,'Mittel'],[1.2,'Groß']];
+let look={...LOOK};
+const goodLook=v=>{const o={...LOOK};for(const k of['hi','mid','lo'])if(/^#[0-9a-f]{6}$/i.test(v?.[k]))o[k]=v[k];if(SIZES.some(z=>z[0]===v?.size))o.size=v.size;if(v?.mode==='dark')o.mode='dark';return o};
+const colOf=t=>t[1]==="'"?look.hi:t[1]===','?look.lo:look.mid;
+const L=25,R=195,TOP=18,BOT=283,GAP=9;       // links Platz für die Lochung
+const NUM=5.8,LYR=3.9,HEAD=6.2,SLOT=7.2,BAR=5;
+const cx=document.createElement('canvas').getContext('2d');
+const width=(s,size,b)=>{cx.font=`${b?800:500} 100px Lied,Helvetica,Arial,sans-serif`;return cx.measureText(s).width*size/100};
+function wrap(s,size,b){
+  const out=[];let l='';
+  for(const w of clean(s).split(/\s+/)){const t=l?l+' '+w:w;if(l&&width(t,size,b)>R-L){out.push(l);l=w}else l=t}
+  if(l)out.push(l);return out;
+}
+const slot=t=>(t==='|'?BAR:SLOT)*look.size;
+function noteLines(ts){
+  const groups=[];let g=[];
+  for(const t of ts){g.push(t);if(t==='|'){groups.push(g);g=[]}}
+  if(g.length)groups.push(g);
+  const out=[];let l=[],w=0;
+  for(const gr of groups){
+    const gw=gr.reduce((a,t)=>a+slot(t),0);
+    if(l.length&&w+gw>R-L){out.push(l);l=[];w=0}
+    for(const t of gr){if(w+slot(t)>R-L){out.push(l);l=[];w=0}l.push(t);w+=slot(t)}
+  }
+  if(l.length)out.push(l);return out;
+}
+function blocks(s){
+  const out=[];
+  wrap(s.title||'Ohne Titel',HEAD,1).forEach((t,i,a)=>out.push({h:i===a.length-1?9:7.5,ops:[{k:'t',x:L,y:5,s:HEAD,b:1,c:'#0a0a0a',v:t}]}));
+  for(const r of s.rows||[]){
+    const ts=toks(r.n),ops=[];let y=ts.length?0:1.4;
+    const z=look.size;
+    for(const line of noteLines(ts)){
+      let x=L-1.9*z;const base=y+6.6*z;
+      for(const t of line){
+        const m=x+slot(t)/2,c=colOf(t);x+=slot(t);
+        if(t==='|')ops.push({k:'l',x1:m,y1:base-4.6*z,x2:m,y2:base+.6*z,w:.3,c:'#a3a3a3'});
+        else if(t==='-')ops.push({k:'l',x1:m-1.6*z,y1:base-2*z,x2:m+1.6*z,y2:base-2*z,w:.45,c:'#737373'});
+        else{ops.push({k:'t',x:m,y:base,s:NUM*z,b:1,c,v:t[0],mid:1});
+          if(t[1])ops.push({k:'c',x:m,y:t[1]==="'"?base-5.5*z:base+1.5*z,r:.55*z,c})}
+      }
+      y+=(line.some(t=>t[1]===',')?9.8:8.8)*z;   // Platz für den Punkt unten
+    }
+    for(const t of wrap(r.t,LYR,!ts.length)){ops.push({k:'t',x:L,y:y+3.2,s:LYR,b:!ts.length,c:ts.length?'#525252':'#0a0a0a',v:t});y+=4.8}
+    if(ops.length)out.push({h:y+(ts.length?1.6:.4),ops});
+  }
+  return out;
+}
+/* Jede Kategorie beginnt auf einem neuen Blatt und zählt ihre Seiten selbst.
+   Darin gilt die Eingabe-Reihenfolge: Neues kommt ans Ende, alte Blätter bleiben gültig. */
+function groups(){
+  const g=cats.map(c=>({cat:c,songs:songs.filter(s=>s.cat===c.id)})),ids=new Set(cats.map(c=>c.id));
+  const rest=songs.filter(s=>!ids.has(s.cat));
+  if(rest.length)g.push({cat:null,songs:rest});
+  return g;
+}
+/* Deckblatt: nur der Name, mittig auf dem Blatt */
+function cover(cat){
+  const name=clean(cat.name)||'Kategorie',ops=[];let z=18;
+  while(z>7&&Math.max(...name.split(/\s+/).map(w=>width(w,z,1)))>R-L)z-=.5;
+  const ls=wrap(name,z,1),lh=z*1.15,y0=148.5-(ls.length-1)*lh/2+z*.35;
+  ls.forEach((v,i)=>ops.push({k:'t',x:(L+R)/2,y:y0+i*lh,s:z,b:1,c:'#0a0a0a',v,mid:1}));
+  return{songs:[],ops,cover:cat,name:cat.name+', Deckblatt'};
+}
+function paginate(){
+  const all=[];
+  for(const {cat,songs:list} of groups()){
+    if(cat)all.push(cover(cat));
+    const pages=[];let p=null,y=0;
+    const open=()=>{p={songs:[],ops:[]};pages.push(p);y=TOP};
+    for(const s of list){
+      const bs=blocks(s),h=bs.reduce((a,b)=>a+b.h,0);
+      if(!p)open();
+      else if(y+GAP+h>BOT)open();
+      else{p.ops.push({k:'l',x1:L,y1:y+GAP/2-1,x2:R,y2:y+GAP/2-1,w:.2,c:'#d4d4d4'});y+=GAP}
+      let a={id:s.id,title:s.title,y,h:0};p.songs.push(a);
+      for(const b of bs){
+        if(y+b.h>BOT&&y>TOP){open();a={id:s.id,title:s.title,y,h:0};p.songs.push(a)}
+        for(const o of b.ops)p.ops.push(shift(o,y));
+        y+=b.h;a.h+=b.h;
+      }
+    }
+    pages.forEach((p,i)=>{
+      p.name=(cat?cat.name+', ':cats.length?'Ohne Kategorie, ':'')+'Seite '+(i+1);
+      if(cat)p.ops.push({k:'t',x:R,y:12,s:3.6,c:'#525252',v:clean(cat.name),end:1});
+      p.ops.push({k:'t',x:L,y:288,s:3,c:'#737373',v:'Punkt oben: hoher Ton  •  Punkt unten: tiefer Ton  •  Strich –: klingen lassen'},
+        {k:'t',x:R,y:288,s:3,c:'#737373',v:'Seite '+(i+1),end:1});
+      all.push(p);
+    });
+  }
+  return all;
+}
+const shift=(o,y)=>'y1'in o?{...o,y1:o.y1+y,y2:o.y2+y}:{...o,y:o.y+y};
+/* Ausschnitt eines Blatts als Vorschau */
+function preview(rows){
+  const bs=blocks({title:'x',rows}).slice(1);let y=3;const ops=[];
+  for(const b of bs){for(const o of b.ops)ops.push(shift(o,y));y+=b.h}
+  return bs.length?`<svg class="prev" viewBox="${L-6} 0 ${Math.max(100,Math.min(R-L+10,...[Math.max(...ops.map(o=>o.x2??(o.k==='t'&&!o.mid?o.x+width(o.v,o.s,o.b):o.x+3)))-L+10]))} ${y+2}" font-family="Lied,Helvetica,Arial,sans-serif" role="img" aria-label="Vorschau">${ops.map(svgOp).join('')}</svg>`:'';
+}
+const svgOp=o=>o.k==='t'?`<text x="${o.x}" y="${o.y}" font-size="${o.s}" fill="${o.c}"${o.b?' font-weight="800"':''}${o.mid?' text-anchor="middle"':o.end?' text-anchor="end"':''}>${esc(o.v)}</text>`
+  :o.k==='c'?`<circle cx="${o.x}" cy="${o.y}" r="${o.r}" fill="${o.c}"/>`
+  :`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${o.c}" stroke-width="${o.w}"/>`;
+
+/* ---------- Mappe ---------- */
+let songs=[],cats=[],pages=[],view='list',db=null,dl=null,E=null;
+const out=t=>t==='-'?'–':t[0]+(t[1]==="'"?UP:t[1]===','?DN:'');
+function listHtml(){
+  if(!songs.length&&!cats.length)return '';
+  return groups().map(({cat,songs:l})=>`<section class="card">${cats.length?`<div class="gh${cat?'':' rest'}">${icon(cat?'dir':'music')}<div><h2>${esc(cat?cat.name:'Ohne Kategorie')}</h2><small>${l.length===1?'1 Lied':l.length+' Lieder'}</small></div>${cat?`<button class="btn ghost" data-cat="${esc(cat.id)}" aria-label="Kategorie ${esc(cat.name)} bearbeiten">${icon('pencil')}</button>`:''}</div>`:''}<div class="list">${l.map(s=>`<div class="li"><button class="go" data-go="${esc(s.id)}"><b>${esc(s.title)}</b><small>${toks((s.rows.find(r=>toks(r.n).length)||{}).n).map(t=>/[1-7]/.test(t)?`<i class="${noteCls(t).slice(2)}">${t[0]}</i>`:noteTxt(t)).join(' ')}</small></button><button class="btn ghost" data-edit="${esc(s.id)}" aria-label="${esc(s.title)} bearbeiten">${icon('pencil')}</button></div>`).join('')||'<p class="none">Noch keine Lieder in dieser Kategorie.</p>'}</div></section>`).join('')
+    +`<button class="btn newcat" data-newcat>${icon('folder')}Neue Kategorie</button>`;
+}
+const sheetsHtml=()=>pages.map((p,i)=>`<section class="card page"><svg viewBox="0 0 210 297" font-family="Lied,Helvetica,Arial,sans-serif">${p.cover?`<g class="song" role="button" tabindex="0" data-cat="${esc(p.cover.id)}" aria-label="Kategorie ${esc(p.cover.name)} bearbeiten"><rect width="210" height="297"/></g>`:''}${p.songs.map(s=>`<g class="song" role="button" tabindex="0" data-id="${esc(s.id)}" aria-label="${esc(s.title)} ändern"><rect x="${L-5}" y="${s.y-3}" width="${R-L+10}" height="${s.h+4}" rx="4"/></g>`).join('')}<g pointer-events="none">${p.ops.map(svgOp).join('')}</g></svg><div class="cap"><span>${esc(p.name)}</span><button class="btn ghost" data-page="${i}">${icon('printer')}Seite drucken</button></div></section>`).join('');
+function tint(){for(const k of['hi','mid','lo'])document.documentElement.style.setProperty('--'+k,look[k]==='#0a0a0a'?'currentColor':`light-dark(${look[k]},color-mix(in oklab,${look[k]},white 45%))`)}
+function applyMode(){document.documentElement.dataset.mode=look.mode;try{localStorage.setItem('modus',look.mode)}catch{}}
+try{if(localStorage.getItem('modus')==='dark')look.mode='dark'}catch{}
+applyMode();
+function draw(){
+  tint();applyMode();
+  pages=paginate();
+  $('pdf').disabled=!pages.length;
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+  $('pages').innerHTML=(view==='list'?listHtml():sheetsHtml())||`<div class="empty">${icon('music')}<p>Die Mappe ist noch leer. Lege mit „Neues Lied“ los.</p></div>`;
+}
+function reveal(id){
+  const el=[...$('pages').querySelectorAll('[data-id],[data-go]')].find(e=>(e.dataset.id||e.dataset.go)===id);
+  if(el)scrollTo(0,el.getBoundingClientRect().top+scrollY-130);
+}
+document.querySelector('header .seg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&ready&&b.dataset.v!==view){view=b.dataset.v;draw();scrollTo(0,0)}});
+$('pages').addEventListener('click',e=>{
+  const q=k=>e.target.closest(`[data-${k}]`)?.dataset;
+  let d;
+  if(d=q('page'))print([+d.page]);
+  else if(d=q('edit'))edit(d.edit);
+  else if(d=q('go')){view='sheets';draw();reveal(d.go)}
+  else if(d=q('cat'))catDialog(cats.find(c=>c.id===d.cat));
+  else if(q('newcat'))catDialog(null);
+  else if(d=q('id'))edit(d.id);
+});
+$('pages').addEventListener('keydown',e=>{const g=e.target.closest('.song');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+
+/* ---------- PDF ---------- */
+let ttf=null;
+const loadTtf=()=>Promise.all(['lied-500.ttf','lied-800.ttf'].map(async f=>{
+  const q=await fetch(f);if(!q.ok)throw 0;const b=new Uint8Array(await q.arrayBuffer());let t='';
+  for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(t)})).then(x=>ttf=x).catch(()=>{});
+function makePdf(which){
+  const d=new jspdf.jsPDF({unit:'mm',format:'a4'}),F=ttf?'Lied':'helvetica';
+  if(ttf)['normal','bold'].forEach((w,i)=>{d.addFileToVFS(w+'.ttf',ttf[i]);d.addFont(w+'.ttf','Lied',w)});
+  which.forEach((n,i)=>{
+    if(i)d.addPage();
+    for(const o of pages[n].ops){
+      if(o.k==='t'){d.setFont(F,o.b?'bold':'normal');d.setFontSize(o.s*72/25.4);d.setTextColor(o.c);d.text(o.v,o.x,o.y,{align:o.mid?'center':o.end?'right':'left'})}
+      else if(o.k==='c'){d.setFillColor(o.c);d.circle(o.x,o.y,o.r,'F')}
+      else{d.setDrawColor(o.c);d.setLineWidth(o.w);d.line(o.x1,o.y1,o.x2,o.y2)}
+    }
+  });
+  return d.output('blob');
+}
+async function print(which){
+  if(!window.jspdf)return toast('Die PDF-Funktion konnte nicht geladen werden. Bitte Seite neu laden.');
+  if(!dl)return toast('PDF speichern geht hier nicht. Öffne die Mappe angemeldet in Claude.');
+  try{
+    await dl.save({filename:which.length===1&&pages.length>1?`Drum und Dran ${pages[which[0]].name.replace(/[^\p{L}\d ._-]/gu,'')}.pdf`:'Drum und Dran.pdf',data:makePdf(which)});
+  }catch(e){if(!e?.code==='declined')toast('Das PDF konnte nicht gespeichert werden. Bitte noch einmal versuchen.')}
+}
+$('pdf').onclick=()=>print(pages.map((_,i)=>i));
+
+/* ---------- Text <-> Zeilen ----------
+   Zahlenzeile, darunter optional der Liedtext. Leerzeile davor = Überschrift. "Text: 1 2 3" geht auch. */
+const NOTE=/^[\s1-7|\-–—'’´↑↓\u0307\u0323.,;]+$/;
+const isNotes=l=>NOTE.test(l)&&/[1-7\-–—]/.test(l);
+const scan=l=>[...l.matchAll(/([1-7])([↑↓'’´\u0307\u0323]?)|(\|)|[-–—]/g)].map(m=>m[3]||(m[1]?m[1]+(!m[2]?'':/[↓\u0323]/.test(m[2])?',':"'"):'-'));
+function parse(text){
+  let ls=String(text).split(/\r?\n/).map(l=>l.trim());
+  const full=ls.filter(Boolean);
+  if(full.length&&full.every(l=>/^[-•*]\s/.test(l)))ls=ls.map(l=>l.replace(/^[-•*]\s+/,''));
+  const rows=[];let last=null;
+  for(const l of ls){
+    if(!l){last=null;continue}
+    const m=l.match(/^(.*\S)\s*:\s*(.+)$/);
+    if(m&&isNotes(m[2])&&!isNotes(m[1])){rows.push({n:scan(m[2]),t:m[1]});last=null}
+    else if(isNotes(l))rows.push(last={n:scan(l),t:''});
+    else if(last)last.t=last.t?last.t+' '+l:l;
+    else rows.push({n:[],t:l});
+  }
+  return rows;
+}
+/* Eingefügten Text in die eigene Schreibweise bringen: Aufzählungszeichen weg, Pfeile werden Punkte,
+   "Text: 1 2 3" wird zu zwei Zeilen, "Refrain:" zur Überschrift */
+function convert(text){
+  let ls=String(text).replace(/\r/g,'').split('\n');
+  const dash=ls.filter(l=>/^\s*[-–]\s+\S/.test(l)),num=ls.filter(l=>isNotes(l)||/:\s*[1-7]/.test(l));
+  const strip=dash.length>1&&num.every(l=>dash.includes(l));
+  const o=[];
+  for(let l of ls){
+    l=l.replace(/^\s*[•·▪◦‣*]\s*/,'');if(strip)l=l.replace(/^\s*[-–]\s+/,'');
+    const notes=x=>scan(x).map(out).join(' ');
+    let m;
+    if(isNotes(l))o.push(notes(l));
+    else if((m=l.match(/^(.*\S)\s*:\s*(.+)$/))&&isNotes(m[2]))o.push(notes(m[2]),m[1]);
+    else if((m=l.match(/^(.+?)\s*\*?(\(.+\))\*?\s*$/))&&isNotes(m[1]))o.push(notes(m[1]),m[2]);
+    else if(m=l.match(/^\s*(.*\S)\s*:\s*$/)){if(o.length&&o.at(-1).trim())o.push('');o.push(m[1])}
+    else o.push(l);
+  }
+  return o.join('\n');
+}
+const toText=rows=>rows.filter(r=>r.n.length||r.t).map((r,i)=>r.n.length?r.n.map(out).join(' ')+(r.t?'\n'+r.t:''):(i?'\n':'')+r.t).join('\n');
+function setMode(m){
+  if(m===E.mode)return;
+  if(m==='text')E.text=toText(E.rows);
+  else{E.rows=parse(E.text);if(!E.rows.length)E.rows=[{n:[],t:''}];E.on=0;E.at=E.rows[0].n.length}
+  E.mode=m;try{localStorage.setItem('eingabe',m)}catch{}
+  modeUi();
+}
+function modeUi(){
+  $('ed').classList.toggle('text',E.mode==='text');
+  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===E.mode));
+  if(E.mode==='text'){$('ta').value=E.text;textUi()}else drawRows();
+}
+function textUi(){
+  const bad=E.text.split(/\n/).findIndex(l=>/[089]/.test(l)&&NOTE.test(l.replace(/[089]/g,'1')));
+  $('hint').className='hint'+(bad<0?'':' bad');
+  $('hint').textContent=bad<0?'Der Liedtext kommt unter die Zahlen. Eine Leerzeile davor macht eine Überschrift.'
+    :`Zeile ${bad+1} enthält 0, 8 oder 9. Es gehen nur die Zahlen 1 bis 7.`;
+  $('prev').innerHTML=preview(parse(E.text).map(r=>({n:r.n.join(' '),t:r.t})));
+}
+$('ta').addEventListener('input',e=>{
+  const ta=e.target,v=ta.value;
+  if(!e.isComposing&&(e.inputType==='insertFromPaste'||/[•↑↓]/.test(v))){
+    const neu=convert(v);
+    if(neu!==v){const c=convert(v.slice(0,ta.selectionStart)).length;ta.value=neu;ta.setSelectionRange(c,c);if(/[•↑↓]/.test(v))toast('Text umgewandelt')}
+  }
+  E.text=ta.value;E.dirty=true;textUi()});
+document.querySelector('#body .seg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
+/* Punkt an der Zahl vor dem Cursor oder an allen markierten Zahlen setzen; nochmal tippen entfernt ihn */
+function dot(mk){
+  const ta=$('ta'),v=ta.value,comb=c=>c===UP||c===DN;let a=ta.selectionStart,b=ta.selectionEnd;const one=a===b,c0=a;
+  if(one){
+    let i=a;while(i>0&&(v[i-1]===' '||comb(v[i-1])))i--;
+    if(!/[1-7]/.test(v[i-1]||'')){i=a;while(v[i]===' ')i++;i++}
+    if(!/[1-7]/.test(v[i-1]||''))return toast('Setze den Cursor hinter eine Zahl oder markiere mehrere.');
+    a=i-1;b=i;
+  }else if(comb(v[a]))a--;
+  while(comb(v[b]))b++;
+  const seg=v.slice(a,b),ns=seg.match(/[1-7][\u0307\u0323]*/g);
+  if(!ns)return toast('Markiere mindestens eine Zahl.');
+  const off=ns.every(n=>n.includes(mk)),neu=seg.replace(/([1-7])[\u0307\u0323↑↓'’´]*/g,(_,d)=>d+(off?'':mk));
+  ta.setRangeText(neu,a,b,'end');
+  if(one){const c=c0>=b?c0+neu.length-seg.length:a+neu.length;ta.setSelectionRange(c,c)}else ta.setSelectionRange(a,a+neu.length);
+  E.text=ta.value;E.dirty=true;textUi();ta.focus({preventScroll:true});
+}
+for(const [i,m] of [['dotup',UP],['dotdn',DN]]){$(i).addEventListener('mousedown',e=>e.preventDefault());$(i).onclick=()=>dot(m)}
+
+/* ---------- Kategorien ---------- */
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function catOptions(){
+  $('cat').innerHTML='<option value="">Ohne Kategorie</option>'+cats.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'<option value="+">Neue Kategorie …</option>';
+  $('cat').value=cats.some(c=>c.id===E.cat)?E.cat:'';
+}
+$('cat').addEventListener('change',async()=>{
+  if($('cat').value==='+'){const id=await catDialog(null,true);if(!E)return;if(id){E.cat=id;E.dirty=true}catOptions()}
+  else{E.cat=$('cat').value;E.dirty=true}
+});
+function catDialog(c,nameOnly){
+  $('cdh').textContent=c?'Kategorie bearbeiten':'Neue Kategorie';$('cname').value=c?c.name:'';$('cdel').hidden=!c;
+  $('csongs').innerHTML=nameOnly||!songs.length?'':'<h3>Lieder in dieser Kategorie</h3>'+songs.map(s=>{const o=cats.find(x=>x.id===s.cat);return `<label class="chk"><input type="checkbox" value="${esc(s.id)}"${c&&s.cat===c.id?' checked':''}><span>${esc(s.title)}</span>${o&&o!==c?`<small>${esc(o.name)}</small>`:''}</label>`}).join('');
+  $('cd').showModal();if(c)document.activeElement?.blur();$('cd').scrollTop=0;
+  return new Promise(res=>{
+    let id=null;$('cd').onclose=()=>res(id);
+    $('cno').onclick=()=>$('cd').close();
+    $('cname').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nameOnly?$('cok').click():e.target.blur()}};
+    $('cok').onclick=async()=>{
+      const name=$('cname').value.trim();
+      if(!name){toast('Gib der Kategorie einen Namen.');return $('cname').focus()}
+      if(!db)return toast('Speichern geht gerade nicht. Bitte Seite neu laden.');
+      const k=c?c.id:newId('k');$('cok').disabled=true;
+      try{
+        if(!c||c.name!==name)await db.doc('cats/'+k).set({name,pos:c?c.pos:Date.now()});
+        for(const x of $('csongs').querySelectorAll('input')){
+          const s=songs.find(s=>s.id===x.value);if(!s)continue;
+          const was=!!c&&s.cat===c.id;
+          if(x.checked!==was)await db.doc('songs/'+s.id).update({cat:x.checked?k:''});
+        }
+        if(!cats.some(x=>x.id===k))cats.push({id:k,name,pos:Date.now()});
+        id=k;$('cd').close();if(ready&&!nameOnly)draw();
+      }catch{toast('Die Kategorie konnte nicht vollständig gespeichert werden. Bitte noch einmal versuchen.')}
+      $('cok').disabled=false;
+    };
+    $('cdel').onclick=async()=>{
+      if(!await ask('Kategorie löschen?',`Die Lieder aus „${c.name}“ bleiben erhalten und stehen dann unter „Ohne Kategorie“.`,'Löschen'))return;
+      try{await db.doc('cats/'+c.id).delete();$('cd').close()}catch{toast('Die Kategorie konnte nicht gelöscht werden.')}
+    };
+  });
+}
+
+/* ---------- Aussehen ---------- */
+const COL=[['#0a0a0a','Schwarz'],['#737373','Grau'],['#dc2626','Rot'],['#ea580c','Orange'],['#15803d','Grün'],['#0e7490','Türkis'],['#1d4ed8','Blau'],['#7e22ce','Lila'],['#db2777','Pink']];
+function lookUi(){
+  $('lprev').innerHTML=preview([{n:"5, 6, 1 2 3 | 5 1' 2' 3'",t:'So sehen die Zahlen auf dem Blatt aus'}]);
+  $('lbody').innerHTML=[['hi','Punkt oben (hohe Töne)'],['mid','Ohne Punkt'],['lo','Punkt unten (tiefe Töne)']].map(([k,h])=>{
+    const own=!COL.some(c=>c[0]===look[k]);
+    return `<h3>${h}</h3><div class="sw">${COL.map(([c,n])=>`<button style="background:${c}" data-lk="${k}" data-c="${c}" aria-label="${n}" aria-pressed="${look[k]===c}"></button>`).join('')}<label class="${own?'on':''}" style="background:${own?look[k]:'conic-gradient(#ef4444,#f59e0b,#22c55e,#06b6d4,#3b82f6,#a855f7,#ef4444)'}"><input type="color" id="c-${k}" data-lk="${k}" value="${look[k]}" aria-label="Eigene Farbe"></label></div>`}).join('')
+    +`<h3>Größe der Zahlen</h3><div class="seg three">${SIZES.map(([z,n])=>`<button data-z="${z}" aria-pressed="${look.size===z}">${n}</button>`).join('')}</div><h3>App</h3><div class="seg">${[['light','sun','Hell'],['dark','moon','Dunkel']].map(([m,i,n])=>`<button data-mode="${m}" aria-pressed="${look.mode===m}">${icon(i)}${n}</button>`).join('')}</div>`;
+}
+$('lookb').onclick=()=>{lookUi();$('look').showModal();document.activeElement?.blur()};
+$('lbody').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.c)look[d.lk]=d.c;else if(d.mode){look.mode=d.mode;applyMode()}else look.size=+d.z;lookUi()});
+$('lbody').addEventListener('change',e=>{if(e.target.type==='color'){look[e.target.dataset.lk]=e.target.value;lookUi()}});
+$('lreset').onclick=()=>{look={...LOOK,mode:look.mode};lookUi()};
+$('lok').onclick=()=>$('look').close();
+$('look').addEventListener('close',async()=>{
+  if(ready)draw();
+  try{await db.doc('settings/look').set(look)}catch{toast('Das Aussehen konnte nicht gespeichert werden.')}
+});
+
+/* ---------- Lied eingeben ---------- */
+const noteCls=t=>t==='|'||t==='-'?'n sep':'n'+(t[1]==="'"?' hi':t[1]===','?' lo':' mid');
+const noteTxt=t=>t==='-'?'–':t[0];
+const keyName=t=>t==='|'?'Trennstrich':t==='-'?'Klingen lassen':t[0]+(t[1]==="'"?' hoch':t[1]===','?' tief':'');
+$('keys').innerHTML="1' 2' 3' 4' 5' | - 1 2 3 4 5 6 7 5, 6, 7,".split(' ').map(t=>`<button class="${noteCls(t).slice(2)}" data-k="${t}" aria-label="${keyName(t)}">${noteTxt(t)}</button>`).join('')
+  +`<button class="w" data-k="enter">${icon('enter')}Zeile</button><button class="w" data-k="back" aria-label="Letzte Zahl löschen">${icon('back')}</button><p>| trennt Gruppen, – lässt den Ton klingen</p>`;
+
+function edit(id){
+  const s=songs.find(x=>x.id===id);
+  const rows=s?s.rows.map(r=>({n:toks(r.n),t:r.t||''})):[{n:[],t:''}];
+  if(!rows.length)rows.push({n:[],t:''});
+  let mode='keys';try{if(localStorage.getItem('eingabe')==='text')mode='text'}catch{}
+  E={mode,text:mode==='text'?toText(rows):'',cat:s?s.cat:'',id:s?id:null,pos:s?s.pos:null,title:s?s.title:'',rows,on:0,at:s?rows[0].n.length:0,dirty:false};
+  show();
+}
+function show(){
+  $('edh').textContent=E.id?'Lied ändern':'Neues Lied';
+  $('title').value=E.title;$('del').hidden=!E.id;
+  $('ed').classList.remove('typing');
+  E.mode??='keys';E.text??='';catOptions();modeUi();if(!$('ed').open)$('ed').showModal();
+  document.activeElement?.blur();$('body').scrollTop=0;
+}
+function notesHtml(i){
+  const r=E.rows[i],on=i===E.on,c='<span class="cur"></span>';
+  return (on&&E.at===0?c:'')+(r.n.length?r.n.map((t,j)=>`<span class="${noteCls(t)}" data-j="${j}">${noteTxt(t)}</span>${on&&E.at===j+1?c:''}`).join(''):'<span class="ph">Zahlen antippen</span>');
+}
+function drawRows(){
+  $('rows').innerHTML=E.rows.map((r,i)=>`<div class="row${i===E.on?' on':''}" data-i="${i}"><div class="notes" role="button" tabindex="0" aria-label="Zahlen in Zeile ${i+1}">${notesHtml(i)}</div><div class="lyr"><input id="lyr${i}" autocomplete="off" maxlength="160" placeholder="Liedtext (optional)" aria-label="Liedtext Zeile ${i+1}" value="${esc(r.t)}">${E.rows.length>1?`<button class="btn ghost" data-rm aria-label="Zeile ${i+1} löschen">${icon('trash')}</button>`:''}</div></div>`).join('');
+}
+/* nur die Zahlen neu zeichnen, damit ein Textfeld nie den Fokus verliert */
+function mark(){
+  [...$('rows').children].forEach((el,i)=>{el.classList.toggle('on',i===E.on);el.firstChild.innerHTML=notesHtml(i)});
+}
+const see=()=>$('rows').children[E.on]?.scrollIntoView({block:'nearest'});
+$('rows').addEventListener('click',e=>{
+  const row=e.target.closest('.row');if(!row)return;const i=+row.dataset.i;
+  if(e.target.closest('[data-rm]')){E.rows.splice(i,1);E.on=Math.min(E.on,E.rows.length-1);E.at=E.rows[E.on].n.length;E.dirty=true;return drawRows()}
+  if(e.target.closest('.notes')){const n=e.target.closest('[data-j]');E.on=i;E.at=n?+n.dataset.j+1:E.rows[i].n.length;mark()}
+});
+$('rows').addEventListener('input',e=>{E.rows[+e.target.closest('.row').dataset.i].t=e.target.value;E.dirty=true});
+$('rows').addEventListener('focusin',e=>{if(e.target.matches('input')){E.on=+e.target.closest('.row').dataset.i;E.at=E.rows[E.on].n.length;mark()}});
+$('title').addEventListener('input',e=>{E.title=e.target.value;E.dirty=true});
+$('ed').addEventListener('focusin',e=>$('ed').classList.toggle('typing',e.target.matches('input,textarea')));
+$('ed').addEventListener('focusout',e=>{if(!e.relatedTarget?.matches?.('input,textarea'))$('ed').classList.remove('typing')});
+$('ed').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();e.target.blur()}});
+$('keys').addEventListener('click',e=>{
+  const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
+  const r=E.rows[E.on];E.dirty=true;
+  if(k==='enter'){E.rows.splice(E.on+1,0,{n:r.n.splice(E.at),t:''});E.on++;E.at=0;drawRows();return see()}
+  if(k==='back'){
+    if(E.at>0)r.n.splice(--E.at,1);
+    else if(!r.n.length&&!r.t&&E.rows.length>1){E.rows.splice(E.on,1);E.on=Math.max(0,E.on-1);E.at=E.rows[E.on].n.length;drawRows();return see()}
+  }else r.n.splice(E.at++,0,k);
+  mark();see();
+});
+const shut=()=>{E=null;$('ed').close()};
+async function leave(){if(!E.dirty||await ask('Änderungen verwerfen?','Das Lied wurde noch nicht gespeichert.','Verwerfen'))shut()}
+$('close').onclick=leave;
+$('ed').addEventListener('cancel',e=>{e.preventDefault();leave()});
+$('save').onclick=async()=>{
+  const title=E.title.trim(),rows=(E.mode==='text'?parse(E.text):E.rows).map(r=>({n:r.n.join(' '),t:r.t.trim()})).filter(r=>r.n||r.t);
+  if(!title){toast('Gib dem Lied noch einen Titel.');return $('title').focus()}
+  if(!rows.some(r=>r.n))return toast('Tippe noch die Zahlen des Lieds ein.');
+  if(!db)return toast('Speichern geht gerade nicht. Bitte Seite neu laden.');
+  const isNew=!E.id,id=E.id||newId('l');
+  $('save').disabled=true;
+  try{await db.doc('songs/'+id).set({title,rows,cat:E.cat||'',pos:E.pos??Date.now()});shut();
+    toast('Gespeichert');
+    if(isNew)setTimeout(()=>reveal(id),300);
+  }catch{toast('Das Lied konnte nicht gespeichert werden. Bitte noch einmal versuchen.')}
+  $('save').disabled=false;
+};
+$('del').onclick=async()=>{
+  if(!await ask('Lied löschen?',`„${E.title}“ wird endgültig aus der Mappe entfernt.`,'Löschen'))return;
+  try{await db.doc('songs/'+E.id).delete();shut();toast('Gelöscht')}catch{toast('Das Lied konnte nicht gelöscht werden.')}
+};
+$('add').onclick=()=>edit();
+
+/* ---------- Kleine Helfer ---------- */
+function ask(h,p,y){
+  $('askh').textContent=h;$('askp').textContent=p;$('yes').textContent=y;$('yes').className='btn red';$('ask').returnValue='';$('ask').showModal();
+  return new Promise(r=>{$('yes').onclick=()=>$('ask').close('ja');$('no').onclick=()=>$('ask').close('');$('ask').onclose=()=>r($('ask').returnValue==='ja')});
+}
+let tt;function toast(s){const t=$('toast');t.textContent=s;try{t.hidePopover()}catch{}try{t.showPopover()}catch{}clearTimeout(tt);tt=setTimeout(()=>{try{t.hidePopover()}catch{}},3200)}
+
+/* ---------- Start ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({E,view}));
+let ready=false,gotS=false,gotC=false;
+const arrived=()=>{if(gotS&&gotC){ready=true;$('add').disabled=false;draw()}};
+const fail=()=>{if(!ready)$('pages').innerHTML='<div class="empty">Die Lieder konnten nicht geladen werden. Bitte Seite neu laden.</div>'};
+async function start(d){
+  loadTtf();
+  await Promise.race([Promise.all([500,800].map(w=>document.fonts.load(w+' 16px Lied'))).catch(()=>{}),new Promise(f=>setTimeout(f,2500))]);
+  const hh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');hh();addEventListener('resize',hh);
+  if(d?.view==='sheets')view='sheets';
+  if(d?.E){E=d.E;show()}
+  window.claude?.use('downloads').then(x=>dl=x,()=>{});
+  const timer=setTimeout(fail,10000);
+  try{
+    db=await window.claude?.use('db')??null;
+    if(!db){clearTimeout(timer);return fail()}
+    db.collection('songs').onSnapshot(s=>{
+      if(!s.docs.length&&s.metadata?.fromCache)return;
+      clearTimeout(timer);
+      songs=s.docs.map(x=>{const v=x.data();return{id:x.id,title:String(v.title||''),cat:String(v.cat||''),pos:+v.pos||0,rows:Array.isArray(v.rows)?v.rows:[]}}).sort((a,b)=>a.pos-b.pos);
+      gotS=true;arrived();
+    },()=>{clearTimeout(timer);fail()});
+    db.collection('cats').onSnapshot(s=>{
+      if(!s.docs.length&&s.metadata?.fromCache)return;
+      cats=s.docs.map(x=>{const v=x.data();return{id:x.id,name:String(v.name||''),pos:+v.pos||0}}).sort((a,b)=>a.pos-b.pos);
+      gotC=true;arrived();if(E&&$('ed').open&&!$('cd').open)catOptions();
+    },()=>{gotC=true;arrived()});
+    db.doc('settings/look').onSnapshot(s=>{if(s.exists&&!$('look').open){look=goodLook(s.data());if(ready)draw()}},()=>{});
+  }catch{clearTimeout(timer);fail()}
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
