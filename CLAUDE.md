@@ -1,0 +1,18 @@
+# Hinweise für die Arbeit an Drum und Dran
+
+- Sprache der Oberfläche, Meldungen, Kommentare und Commits: Deutsch.
+- Vor jedem Commit `npm test` und `npm run test:ui` laufen lassen. Alle Tests müssen grün sein.
+- Änderungen kommen als Pull Request. Lucas merged und vergibt den Versions-Tag selbst.
+- Das Repository ist öffentlich: keine privaten Daten, Adressen oder Zugänge hineinschreiben. Liedtexte und Melodien nur, wenn sie gemeinfrei oder selbst geschrieben sind.
+- Die App muss schlicht bleiben. Zu viele Funktionen oder Einstellungen sind für die Nutzerin eine Hürde.
+
+## Aufbau
+
+- `web/core.js`: Schreibweise der Töne, Umwandeln von Text, Layout der A4-Blätter in mm. Ohne Zugriff auf die Seite, läuft auch in Node. Vorschau und PDF zeichnen dieselben Anweisungen (`ops`), deshalb nie nur eines von beiden ändern.
+- `web/app.js`: Bedienung. `web/api.js`: Verbindung zum Server und Speichern von PDF. `web/theme.js`: Dunkelmodus vor dem ersten Zeichnen.
+- `server/`: Node ohne Abhängigkeiten. Gespeichert wird nur über `Store.change` (nacheinander, erst Platte, dann Speicher). `start.json` sind die Lieder für den allerersten Start.
+- Töne werden als `5,` (tief), `1` (Mitte), `1'` (hoch), `|` (Gruppe) und `-` (klingen lassen) gespeichert. Im Textfeld stehen dafür die Zeichen U+0323 und U+0307.
+- `web/fonts/lied-*.ttf` sind Nunito mit zusätzlichen Ziffern samt Punkt (Ligatur mit U+0307 und U+0323). Nicht durch das normale Nunito ersetzen, sonst verrutschen die Punkte im Textfeld.
+- Neue Lieder kommen ans Ende ihrer Kategorie, damit schon gedruckte Blätter gültig bleiben. Jede Kategorie beginnt auf einem neuen Blatt und hat ein Deckblatt nur mit ihrem Namen.
+- Farben stehen als Variablen oben in `web/styles.css`: Beere (`--acc`) für Hauptaktionen, Apricot (`--tint`) für Kategorien. Schriftgrößen der Oberfläche: 26, 18, 16, 14.
+- Strenge CSP: keine eingebetteten Skripte, nichts von fremden Servern. jsPDF liegt in `web/vendor` (`npm run build:vendor` nach einem Update).

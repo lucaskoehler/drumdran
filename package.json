@@ -1,0 +1,21 @@
+{
+  "name": "drumdran",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Liedermappe für die Zungentrommel: Lieder als Zahlen eingeben, als A4-Blätter ansehen und drucken.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "DATA_DIR=./data PORT=8080 node server/index.js",
+    "test": "node --test test/core.test.js test/server.test.js",
+    "test:ui": "node --test test/ui.test.js",
+    "build:vendor": "node scripts/build-vendor.js"
+  },
+  "devDependencies": {
+    "jspdf": "4.2.1",
+    "playwright": "1.66.1"
+  }
+}
