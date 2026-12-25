@@ -153,3 +153,46 @@ test('Festes Raster: gleiche Abstände, Zahlen stehen im ganzen Lied untereinand
     for (const r of rows) r.forEach((x, i) => assert.ok(Math.abs(x - (rows[0][0] + i * step)) < 0.01, `${s.title}, Größe ${size}`));
   }
 });
+
+test('Kindermodus: farbige Kreise nach Aufkleber, eigene Farben zählen nicht', () => {
+  const look = { ...C.LOOK, hi: '#111111', mid: '#222222', lo: '#333333' };
+  const row = { n: "1 2 3 4 5 6 7 1' 5, 2'", t: '' };
+  const ops = C.blocks({ title: 'x', kids: true, rows: [row] }, look)[1].ops;
+  assert.deepEqual(ops.filter(o => o.k === 'c' && o.r > 2).map(o => o.c), [...C.KIDS, C.KIDS[0], C.NO_STICKER, C.NO_STICKER]);
+  assert.deepEqual(ops.filter(o => o.k === 't').map(o => o.c), Array.from({ length: 10 }, (_, i) => (i === 2 ? '#3d3000' : '#ffffff')));
+  assert.equal(C.blocks({ title: 'x', rows: [row] }, look)[1].ops.filter(o => o.k === 'c' && o.r > 2).length, 0);
+});
+
+test('Kindermodus gilt über das Lied oder über die Kategorie', () => {
+  const big = (song, cats) => C.paginate([song], cats, C.LOOK).some(p => p.ops.some(o => o.k === 'c' && o.r > 2));
+  const s = song('x', 2, 'k');
+  assert.equal(big(s, [{ id: 'k', name: 'K' }]), false);
+  assert.equal(big(s, [{ id: 'k', name: 'K', kids: true }]), true);
+  assert.equal(big({ ...s, kids: true }, []), true);
+});
+
+test('Kindermodus: Kreise bleiben im Blatt, berühren sich nicht und decken keine Silbe zu', () => {
+  for (const [size] of C.SIZES) for (const s of starter.songs) for (const b of C.blocks({ ...s, kids: true }, { ...C.LOOK, size }).slice(1)) {
+    const cs = b.ops.filter(o => o.k === 'c' && o.r > 2), text = b.ops.filter(o => o.k === 't' && !o.b);
+    cs.forEach((c, i) => {
+      assert.ok(c.x - c.r >= C.L - 0.01 && c.x + c.r <= C.R + 0.5 && c.y - c.r >= -0.01 && c.y + c.r <= b.h, s.title);
+      const n = cs[i + 1]; if (n && n.y === c.y) assert.ok(n.x - c.x > 2 * c.r + 0.5, s.title);
+      for (const t of text) if (t.y > c.y && t.y - c.y < 12) assert.ok(t.y - 3 >= c.y + c.r, `${s.title}: ${t.v}`);
+    });
+  }
+});
+
+test('Deckblatt: Farbleiste nur bei Kategorien im Kindermodus, mittig unter dem Namen', () => {
+  const cover = cat => C.paginate([song('x', 2, 'k')], [{ id: 'k', ...cat }], C.LOOK)[0];
+  assert.deepEqual(cover({ name: 'K' }).ops.map(o => o.v), ['K']);
+  for (const name of ['Kinderlieder', 'Die schönsten Lieder zum Singen und Tanzen für alle Kinder']) {
+    const { ops } = cover({ name, kids: true }), plain = cover({ name }).ops, big = ops.filter(o => o.k === 'c' && o.r > 2);
+    assert.deepEqual(ops.slice(0, plain.length), plain, 'der Name bleibt an seiner Stelle');
+    assert.deepEqual(big.map(o => o.c), [...C.KIDS, C.KIDS[0]]);
+    const text = ops.slice(plain.length).filter(o => o.k === 't').map(o => o.v).join('');
+    assert.equal(text, '1C2D3E4F5G6A7H1C');
+    assert.ok(Math.abs((big[0].x + big[7].x) / 2 - (C.L + C.R) / 2) < 0.01);
+    assert.ok(big[0].x - big[0].r >= C.L && big[7].x + big[7].r <= C.R);
+    assert.ok(big[0].y - big[0].r > plain.at(-1).y + 5 && Math.max(...ops.map(o => o.y)) < 297 - 15);
+  }
+});

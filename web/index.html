@@ -14,7 +14,7 @@
 <script src="theme.js"></script>
 </head>
 <body>
-<header><div><div class="h"><h1>Drum und Dran</h1><button class="btn ghost" id="lookb"><svg class="i"><use href="#palette"/></svg>Aussehen</button></div>
+<header><div><div class="h"><h1>Drum und Dran</h1><div class="hb"><button class="btn ghost" id="lookb" aria-label="Einstellungen" title="Einstellungen"><svg class="i"><use href="#gear"/></svg></button><button class="btn ghost" id="infob" aria-label="Neue Lieder mit KI erstellen" title="Neue Lieder mit KI erstellen"><svg class="i"><use href="#info"/></svg></button></div></div>
 <div class="seg" role="group" aria-label="Ansicht"><button data-v="list" aria-pressed="true"><svg class="i"><use href="#list"/></svg>Liste</button><button data-v="sheets" aria-pressed="false"><svg class="i"><use href="#file"/></svg>Blätter</button></div></div></header>
 <main id="pages"><div class="empty">Lieder werden geladen …</div></main>
 <nav class="bar"><div>
@@ -27,6 +27,7 @@
 <div id="body">
 <label for="title">Titel</label><input id="title" autocomplete="off" maxlength="80" placeholder="Wie heißt das Lied?">
 <label for="cat">Kategorie</label><div class="sel"><select id="cat"></select><svg class="i"><use href="#down"/></svg></div>
+<label class="switch"><span>Kindermodus<small id="kidsh"></small></span><input type="checkbox" role="switch" id="kids"></label>
 <div class="seg" role="group" aria-label="Eingabe"><button data-m="text">Text</button><button data-m="keys">Tasten</button></div>
 <div id="rows"></div>
 <div id="txt">
@@ -39,14 +40,41 @@
 </div>
 <div id="keys"></div>
 </dialog>
-<dialog id="look" class="sheet" aria-labelledby="lookh"><h2 id="lookh">Aussehen</h2><div id="lbody"></div><div class="act"><button class="btn" id="lreset">Zurücksetzen</button><button class="btn pri" id="lok">Fertig</button></div></dialog>
-<dialog id="cd" class="sheet" aria-labelledby="cdh"><h2 id="cdh"></h2><label for="cname">Name</label><input id="cname" maxlength="30" autocomplete="off" placeholder="z. B. Kinderlieder"><div id="csongs"></div><button class="btn ghost red" id="cdel" style="width:100%;margin-top:12px"><svg class="i"><use href="#trash"/></svg>Kategorie löschen</button><div class="act"><button class="btn" id="cno">Abbrechen</button><button class="btn pri" id="cok">Speichern</button></div></dialog>
+<dialog id="look" class="sheet" aria-labelledby="lookh"><h2 id="lookh">Einstellungen</h2><div id="lbody"></div><div class="act"><button class="btn" id="lreset">Zurücksetzen</button><button class="btn pri" id="lok">Fertig</button></div></dialog>
+<dialog id="info-d" class="sheet" aria-labelledby="infoh"><h2 id="infoh">Neue Lieder mit KI erstellen</h2><ol class="steps"><li>Text kopieren und in einen Chatbot einfügen, zum Beispiel Claude oder ChatGPT.</li><li>Am Ende das gewünschte Lied ergänzen und abschicken.</li><li>Die Antwort hier unter „Neues Lied“ in das Textfeld einfügen.</li></ol><textarea id="prompt" readonly aria-label="Text für den Chatbot">Schreibe mir ein Lied für meine Zungentrommel in C-Dur mit 15 Tönen, als Zahlen zum Einfügen in meine Lieder-App.
+
+Töne, andere gibt es nicht:
+- tief: 3, 4, 5, 6, 7, (Komma direkt hinter der Zahl)
+- Mitte: 1 2 3 4 5 6 7
+- hoch: 1' 2' 3' (Apostroph direkt hinter der Zahl)
+1 ist C. Halbtöne gibt es nicht. Übertrage das Lied so, dass es passt, möglichst nur mit 1 bis 7 und 1'.
+
+So schreibst du es:
+- Immer eine Zeile Zahlen, darunter die Zeile Liedtext dazu.
+- Zwischen den Tönen steht ein Leerzeichen, | trennt Gruppen, - lässt den Ton davor klingen.
+- Höchstens 12 Töne pro Zeile.
+- Jede Silbe gehört zu genau einer Zahl. Zähle das für jede Zeile nach. Wird eine Silbe über zwei Töne gesungen, schreibe _ dahinter, zum Beispiel wer_.
+- Vor Strophe oder Refrain kommt eine Leerzeile, dann die Überschrift allein in einer Zeile.
+- Keine Akkorde, keine Notennamen, keine Aufzählungszeichen.
+
+Beispiel:
+1 2 3 4 | 5 5
+Alle meine Entchen
+6 6 6 6 | 5 -
+schwimmen auf dem See,
+
+Nenne zuerst den Titel. Gib danach nur das Lied in einem Codeblock aus. Wenn du die Melodie nicht sicher kennst, sag es mir, statt zu raten.
+
+Mein Lied: </textarea><div class="act"><button class="btn" id="ino">Schließen</button><button class="btn pri" id="icopy"><svg class="i"><use href="#copy"/></svg>Kopieren</button></div></dialog>
+<dialog id="cd" class="sheet" aria-labelledby="cdh"><h2 id="cdh"></h2><label for="cname">Name</label><input id="cname" maxlength="30" autocomplete="off" placeholder="z. B. Kinderlieder"><label class="switch"><span>Kindermodus<small>Farbige Kreise bei allen Liedern der Kategorie</small></span><input type="checkbox" role="switch" id="ckids"></label><div id="csongs"></div><button class="btn ghost red" id="cdel" style="width:100%;margin-top:12px"><svg class="i"><use href="#trash"/></svg>Kategorie löschen</button><div class="act"><button class="btn" id="cno">Abbrechen</button><button class="btn pri" id="cok">Speichern</button></div></dialog>
 <dialog id="ask" aria-labelledby="askh"><h2 id="askh"></h2><p id="askp"></p><div><button class="btn" id="no">Abbrechen</button><button class="btn red" id="yes"></button></div></dialog>
 <div id="toast" popover="manual" role="status"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><!-- Lucide icons -->
 <symbol id="pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/></symbol>
-<symbol id="palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
 <symbol id="list" viewBox="0 0 24 24"><path d="M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13"/></symbol>
 <symbol id="file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></symbol>
 <symbol id="folder" viewBox="0 0 24 24"><path d="M12 10v6M9 13h6M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>

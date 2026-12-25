@@ -1,7 +1,7 @@
 'use strict';
 /* Oberfläche: Liste, Blätter, Eingabe, Kategorien, Aussehen. Rechnen und Layout stehen in core.js. */
 {
-const {L,R,UP,DN,LOOK,SIZES,NOTE,esc,toks,goodLook,groups,paginate,preview,svgOp,out,parse,convert,toText,syllables,countNotes,language,newId}=Core;
+const {sticker,kidInk,NO_STICKER,L,R,UP,DN,LOOK,SIZES,NOTE,esc,toks,goodLook,groups,paginate,preview,svgOp,out,parse,convert,toText,syllables,countNotes,language,newId}=Core;
 const {api,savePdf}=Drum;
 const $=i=>document.getElementById(i);
 const icon=n=>`<svg class="i"><use href="#${n}"/></svg>`;
@@ -90,7 +90,7 @@ function textUi(){
   $('hint').textContent=bad>=0?`Zeile ${bad+1} enthält 0, 8 oder 9. Es gehen nur die Zahlen 1 bis 7.`
     :off?`„${off.t}“ hat ${off.n===1?'1 Zahl':off.n+' Zahlen'}, erkannt ${syllables(off.t,off.n,lang).count===1?'wurde 1 Silbe':'wurden '+syllables(off.t,off.n,lang).count+' Silben'}. Hilf mit Al-le nach, oder mit wer_ für eine Silbe auf zwei Zahlen.`
     :'Der Liedtext kommt unter die Zahlen, die Silben ordnen sich von selbst zu. Eine Leerzeile davor macht eine Überschrift.';
-  $('prev').innerHTML=preview(rows.map(r=>({n:r.n.join(' '),t:r.t})),look);
+  $('prev').innerHTML=preview(rows.map(r=>({n:r.n.join(' '),t:r.t})),look,kidsOn());
 }
 $('ta').addEventListener('input',e=>{
   const ta=e.target,v=ta.value;
@@ -123,13 +123,25 @@ for(const [i,m] of [['dotup',UP],['dotdn',DN]]){$(i).addEventListener('mousedown
 function catOptions(){
   $('cat').innerHTML='<option value="">Ohne Kategorie</option>'+cats.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'<option value="+">Neue Kategorie …</option>';
   $('cat').value=cats.some(c=>c.id===E.cat)?E.cat:'';
+  kidsUi();
 }
+/* Kindermodus: am Lied selbst oder über die Kategorie. Über die Kategorie ist der Schalter hier fest an. */
+const catKids=()=>!!cats.find(c=>c.id===E.cat)?.kids;
+const kidsOn=()=>E.kids||catKids();
+function kidsUi(){
+  const byCat=catKids();
+  $('kids').checked=kidsOn();$('kids').disabled=byCat;
+  $('kidsh').textContent=byCat?'Über die Kategorie eingeschaltet':'Zahlen in farbigen Kreisen';
+  $('ed').classList.toggle('kids',kidsOn());
+  if(E.mode==='text')textUi();
+}
+$('kids').addEventListener('change',e=>{E.kids=e.target.checked;E.dirty=true;kidsUi()});
 $('cat').addEventListener('change',async()=>{
   if($('cat').value==='+'){const id=await catDialog(null,true);if(!E)return;if(id){E.cat=id;E.dirty=true}catOptions()}
-  else{E.cat=$('cat').value;E.dirty=true}
+  else{E.cat=$('cat').value;E.dirty=true;kidsUi()}
 });
 function catDialog(c,nameOnly){
-  $('cdh').textContent=c?'Kategorie bearbeiten':'Neue Kategorie';$('cname').value=c?c.name:'';$('cdel').hidden=!c;
+  $('cdh').textContent=c?'Kategorie bearbeiten':'Neue Kategorie';$('cname').value=c?c.name:'';$('ckids').checked=!!c?.kids;$('cdel').hidden=!c;
   $('csongs').innerHTML=nameOnly||!songs.length?'':'<h3>Lieder in dieser Kategorie</h3>'+songs.map(s=>{const o=cats.find(x=>x.id===s.cat);return `<label class="chk"><input type="checkbox" value="${esc(s.id)}"${c&&s.cat===c.id?' checked':''}><span>${esc(s.title)}</span>${o&&o!==c?`<small>${esc(o.name)}</small>`:''}</label>`}).join('');
   if(c)openQuiet($('cd'));else $('cd').showModal();
   $('cd').scrollTop=0;
@@ -142,7 +154,7 @@ function catDialog(c,nameOnly){
       if(!name){toast('Gib der Kategorie einen Namen.');return $('cname').focus()}
       const k=c?c.id:newId('k');$('cok').disabled=true;
       try{
-        if(!c||c.name!==name)await api.put('cats/'+k,{name,pos:c?c.pos:Date.now()});
+        if(!c||c.name!==name||!!c.kids!==$('ckids').checked)await api.put('cats/'+k,{name,kids:$('ckids').checked,pos:c?c.pos:Date.now()});
         for(const x of $('csongs').querySelectorAll('input')){
           const s=songs.find(s=>s.id===x.value);if(!s)continue;
           const was=!!c&&s.cat===c.id;
@@ -171,11 +183,11 @@ function drumSvg(){
     const mid=t==='3,'||t==='4',r=Math.hypot(x,y),dx=mid?0:x/r,dy=mid?1:y/r,len=t==='3,'?42:93-r;
     // Punkt u nach außen, v quer dazu
     const at=(u,v)=>f(x+dx*u-dy*v)+' '+f(y+dy*u+dx*v);
-    return `<g class="t-${toneKey(t)}"><path d="M${at(len,-w*1.12)}L${at(0,-w)}A${w} ${w} 0 0 0 ${at(0,w)}L${at(len,w*1.12)}"/><text x="${x}" y="${y+5}">${t[0]}</text>${t[1]?`<circle cx="${x}" cy="${t[1]==="'"?y-8.6:y+8.8}" r="1.7"/>`:''}</g>`}).join('')}</svg>`;
+    return `<g class="t-${toneKey(t)}"><path d="M${at(len,-w*1.12)}L${at(0,-w)}A${w} ${w} 0 0 0 ${at(0,w)}L${at(len,w*1.12)}"/><text x="${x}" y="${y+5}">${t[0]}</text>${sticker(t)?`<circle class="dot" cx="${at(len-2.5,0).split(' ')[0]}" cy="${at(len-2.5,0).split(' ')[1]}" r="4.6" style="fill:${sticker(t)}"/>`:''}${t[1]?`<circle cx="${x}" cy="${t[1]==="'"?y-8.6:y+8.8}" r="1.7"/>`:''}</g>`}).join('')}</svg>`;
 }
 /* Einmal aufbauen und danach nur Werte ändern: Wird das Farbfeld neu erzeugt, schließt sich die Farbauswahl */
 $('lbody').innerHTML=drumSvg()
-  +`<div class="tones">${[['hi','Punkt oben','hohe Töne'],['mid','Ohne Punkt','mittlere Töne'],['lo','Punkt unten','tiefe Töne']].map(([k,h,n])=>`<label class="tone"><span>${h}<small>${n}</small></span><i class="t-${k}"></i><input type="color" id="c-${k}" data-lk="${k}" aria-label="Farbe für ${h}, ${n}"></label>`).join('')}</div>`
+  +`<p class="hint drumh">Farbpunkte: Aufkleber für den Kindermodus</p><div class="tones">${[['hi','Hohe Töne','Punkt oben'],['mid','Mittlere Töne','ohne Punkt'],['lo','Tiefe Töne','Punkt unten']].map(([k,h,n])=>`<label class="tone"><span>${h}<small>${n}</small></span><i class="t-${k}"></i><input type="color" id="c-${k}" data-lk="${k}" aria-label="Farbe für ${h}, ${n}"></label>`).join('')}</div>`
   +`<h3>Größe der Zahlen auf dem Blatt</h3><div class="seg three">${SIZES.map(([z,n])=>`<button data-z="${z}">${n}</button>`).join('')}</div><div id="lprev"></div>`
   +`<h3>App</h3><div class="seg">${[['light','sun','Hell'],['dark','moon','Dunkel']].map(([m,i,n])=>`<button data-mode="${m}">${icon(i)}${n}</button>`).join('')}</div>`;
 function lookUi(){
@@ -190,11 +202,22 @@ $('lreset').onclick=()=>{look={...LOOK,mode:look.mode};lookUi()};
 $('lok').onclick=()=>$('look').close();
 $('look').addEventListener('close',async()=>{
   if(ready)draw();
-  try{await api.put('look',look)}catch{toast('Das Aussehen konnte nicht gespeichert werden.')}
+  try{await api.put('look',look)}catch{toast('Die Einstellungen konnten nicht gespeichert werden.')}
 });
 
+/* ---------- Text für Chatbots ---------- */
+$('infob').onclick=()=>{openQuiet($('info-d'));$('info-d').scrollTop=0;$('prompt').scrollTop=0};
+$('ino').onclick=()=>$('info-d').close();
+$('icopy').onclick=async()=>{
+  const p=$('prompt');let ok=false;
+  try{await navigator.clipboard.writeText(p.value);ok=true}
+  // ohne HTTPS gibt es die Zwischenablage nicht, dann über die Markierung
+  catch{p.focus();p.setSelectionRange(0,p.value.length);try{ok=document.execCommand('copy')}catch{}}
+  toast(ok?'Kopiert':'Kopieren ging nicht. Der Text ist markiert, kopiere ihn von Hand.');
+};
+
 /* ---------- Lied eingeben ---------- */
-const noteCls=t=>t==='|'||t==='-'?'n sep':'n'+(t[1]==="'"?' hi':t[1]===','?' lo':' mid');
+const noteCls=t=>t==='|'||t==='-'?'n sep':'n'+(t[1]==="'"?' hi':t[1]===','?' lo':' mid')+' k'+(sticker(t)?t[0]:0);
 const noteTxt=t=>t==='-'?'–':t[0];
 const keyName=t=>t==='|'?'Trennstrich':t==='-'?'Klingen lassen':t[0]+(t[1]==="'"?' hoch':t[1]===','?' tief':'');
 // die 15 Zungen der Trommel: tief 3 bis 7 (E3 bis H3), Mitte 1 bis 7, hoch 1 bis 3 (C5 bis E5)
@@ -206,7 +229,7 @@ function edit(id){
   const s=songs.find(x=>x.id===id);
   const rows=s?s.rows.map(r=>({n:toks(r.n),t:r.t||''})):[{n:[],t:''}];
   if(!rows.length)rows.push({n:[],t:''});
-  E={mode:'text',text:toText(rows),cat:s?s.cat:'',id:s?id:null,pos:s?s.pos:null,title:s?s.title:'',rows,on:0,at:s?rows[0].n.length:0,dirty:false};
+  E={mode:'text',text:toText(rows),cat:s?s.cat:'',kids:!!s?.kids,id:s?id:null,pos:s?s.pos:null,title:s?s.title:'',rows,on:0,at:s?rows[0].n.length:0,dirty:false};
   show();
 }
 function show(){
@@ -235,8 +258,9 @@ $('rows').addEventListener('click',e=>{
 $('rows').addEventListener('input',e=>{E.rows[+e.target.closest('.row').dataset.i].t=e.target.value;E.dirty=true});
 $('rows').addEventListener('focusin',e=>{if(e.target.matches('input')){E.on=+e.target.closest('.row').dataset.i;E.at=E.rows[E.on].n.length;mark()}});
 $('title').addEventListener('input',e=>{E.title=e.target.value;E.dirty=true});
-$('ed').addEventListener('focusin',e=>$('ed').classList.toggle('typing',e.target.matches('input,textarea')));
-$('ed').addEventListener('focusout',e=>{if(!e.relatedTarget?.matches?.('input,textarea'))$('ed').classList.remove('typing')});
+const FIELD='input:not([type=checkbox]),textarea';
+$('ed').addEventListener('focusin',e=>$('ed').classList.toggle('typing',e.target.matches(FIELD)));
+$('ed').addEventListener('focusout',e=>{if(!e.relatedTarget?.matches?.(FIELD))$('ed').classList.remove('typing')});
 $('ed').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();e.target.blur()}});
 $('keys').addEventListener('click',e=>{
   const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
@@ -258,7 +282,7 @@ $('save').onclick=async()=>{
   if(!rows.some(r=>r.n))return toast('Tippe noch die Zahlen des Lieds ein.');
   const isNew=!E.id,id=E.id||newId('l');
   $('save').disabled=true;
-  try{await api.put('songs/'+id,{title,rows,cat:E.cat||'',pos:E.pos??Date.now()});shut();
+  try{await api.put('songs/'+id,{title,rows,cat:E.cat||'',kids:!!E.kids,pos:E.pos??Date.now()});shut();
     toast('Gespeichert');
     if(isNew)setTimeout(()=>reveal(id),300);
   }catch{toast('Das Lied konnte nicht gespeichert werden. Bitte noch einmal versuchen.')}

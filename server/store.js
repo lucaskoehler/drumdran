@@ -40,13 +40,13 @@ function readSong(id, o) {
     if (!NOTES_RE.test(n)) bad('Eine Zahlenzeile enthält unbekannte Zeichen.');
     return { n, t: text(r.t, 4000, 'Ein Liedtext') };
   });
-  return { id: checkId(id), title, cat: catId(o.cat), pos: pos(o.pos), rows };
+  return { id: checkId(id), title, cat: catId(o.cat), kids: o.kids === true, pos: pos(o.pos), rows };
 }
 function readCat(id, o) {
   if (!isObj(o)) bad('Die Kategorie fehlt.');
   const name = text(o.name, 60, 'Der Name').trim();
   if (!name) bad('Der Name fehlt.');
-  return { id: checkId(id), name, pos: pos(o.pos) };
+  return { id: checkId(id), name, kids: o.kids === true, pos: pos(o.pos) };
 }
 function readLook(o) {
   if (!isObj(o)) bad('Das Aussehen fehlt.');

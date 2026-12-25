@@ -106,8 +106,16 @@ const countNotes=ts=>ts.filter(t=>/[1-7]/.test(t)).length;
    Trennstriche liegen zwischen zwei Spalten und brauchen keinen eigenen Platz. Das Raster wird nur weiter,
    wenn zwei Silben nebeneinander sonst zusammenstoßen. */
 const STEP=12,STEP_PLAIN=8.6;
+/* Kindermodus: farbige Aufkleber auf den Zungen 1 bis 7 und dem hohen 1 (C bis C), wie bei Sonodrum.
+   Töne ohne Aufkleber bekommen einen grauen Kreis, damit niemand die falsche Zunge sucht. */
+const KIDS=['#d2483e','#ec9136','#f6d959','#5c9f52','#224823','#822da4','#ec70c6'];
+const NO_STICKER='#8a7f84';
+const sticker=t=>!t[1]?KIDS[t[0]-1]:t==="1'"?KIDS[0]:null;
+/* Zahl im Kreis: weiß, nur auf Gelb dunkel, dort wäre Weiß nicht zu lesen */
+const kidInk=t=>sticker(t)===KIDS[2]?'#3d3000':'#ffffff';
+const CIRCLE=4.3;
 function layoutSong(s,look){
-  const z=look.size,lang=language(s.rows);let any=false,need=0,half=1.8*z;
+  const z=look.size,lang=language(s.rows),edge=(s.kids?CIRCLE:1.8)*z;let any=false,need=0,half=edge;
   const rows=(s.rows||[]).map(r=>{
     const ts=toks(r.n),{fit}=syllables(r.t,countNotes(ts),lang),cols=[];let i=0,bar=false;
     for(const t of ts){
@@ -122,11 +130,11 @@ function layoutSong(s,look){
       if(last>=0)need=Math.max(need,((cols[last].sw+c.sw)/2+(cols[last].hy?2.8:1.9))/(k-last));last=k});
     return{r,ts,fit,cols};
   });
-  const step=Math.max(any?STEP:STEP_PLAIN*z,SLOT*z,need);
+  const step=Math.max(any?STEP:STEP_PLAIN*z,(s.kids?10.2:SLOT)*z,need);
   // Die breiteste Silbe der ersten Spalte beginnt genau unter dem Titel
   const max=Math.max(1,Math.floor((R-L-2*half)/step)+1);
   for(const x of rows)x.lines=noteLines(x.cols,max);
-  const first=Math.max(1.8*z,...rows.flatMap(x=>x.lines.map(l=>(l[0].sw||0)/2)));
+  const first=Math.max(edge,...rows.flatMap(x=>x.lines.map(l=>(l[0].sw||0)/2)));
   return{rows,step,x0:L+first};
 }
 function blocks(s,look){
@@ -136,14 +144,15 @@ function blocks(s,look){
     const ops=[];let y=ts.length?0:1.4;
     for(const line of lines){
       // mit Silben immer gleich hoch, sonst nur bei Bedarf Platz für den Punkt unten
-      const base=y+6.6*z,h=(fit||line.some(c=>c.t[1]===',')?9.8:8.8)*z,ty=y+h+3.4;
-      line.forEach(({t,bar,s,sw,hy},i)=>{
-        const m=x0+i*step,c=colOf(t,look);
+      const base=y+6.6*z,h=(s.kids?10.2:fit||line.some(c=>c.t[1]===',')?9.8:8.8)*z,ty=y+h+3.4;
+      line.forEach(({t,bar,s:syl,sw,hy},i)=>{
+        const m=x0+i*step,c=s.kids?kidInk(t):colOf(t,look);
         if(bar&&i)ops.push({k:'l',x1:m-step/2,y1:base-4.6*z,x2:m-step/2,y2:base+.6*z,w:.3,c:'#b5b5b5'});
         if(t==='-')ops.push({k:'l',x1:m-1.6*z,y1:base-2*z,x2:m+1.6*z,y2:base-2*z,w:.45,c:'#737373'});
-        else{ops.push({k:'t',x:m,y:base,s:NUM*z,b:1,c,v:t[0],mid:1});
+        else{if(s.kids)ops.push({k:'c',x:m,y:base-2.05*z,r:CIRCLE*z,c:sticker(t)||NO_STICKER});
+          ops.push({k:'t',x:m,y:base,s:NUM*z,b:1,c,v:t[0],mid:1});
           if(t[1])ops.push({k:'c',x:m,y:t[1]==="'"?base-5.5*z:base+1.5*z,r:.55*z,c})}
-        if(s)ops.push({k:'t',x:m,y:ty,s:LYR,c:'#404040',v:s,mid:1});
+        if(syl)ops.push({k:'t',x:m,y:ty,s:LYR,c:'#404040',v:syl,mid:1});
         if(hy){   // Trennstrich in der Mitte bis zur nächsten Silbe
           const n=line.findIndex((o,k)=>k>i&&o.s),to=n<0?m+step/2:x0+n*step-line[n].sw/2;
           ops.push({k:'t',x:(m+sw/2+to)/2,y:ty,s:LYR,c:'#8a8a8a',v:'-',mid:1});
@@ -170,6 +179,16 @@ function cover(cat){
   while(z>7&&Math.max(...name.split(/\s+/).map(w=>width(w,z,1)))>R-L)z-=.5;
   const ls=wrap(name,z,1),lh=z*1.15,y0=148.5-(ls.length-1)*lh/2+z*.35;
   ls.forEach((v,i)=>ops.push({k:'t',x:(L+R)/2,y:y0+i*lh,s:z,b:1,c:'#0a0a0a',v,mid:1}));
+  /* Kindermodus: Farbe, Zahl und Note der acht Aufkleber, mittig unter dem Namen */
+  if(cat.kids){
+    const r=8,d=21,s=10,cy=y0+(ls.length-1)*lh+28;
+    ["1","2","3","4","5","6","7","1'"].forEach((t,i)=>{
+      const x=(L+R)/2+(i-3.5)*d,base=cy+s*.353,c=kidInk(t);
+      ops.push({k:'c',x,y:cy,r,c:sticker(t)},{k:'t',x,y:base,s,b:1,c,v:t[0],mid:1});
+      if(t[1])ops.push({k:'c',x,y:base-s*.948,r:s*.095,c});
+      ops.push({k:'t',x,y:cy+r+8.5,s:8,b:1,c:'#0a0a0a',v:'CDEFGAHC'[i],mid:1});
+    });
+  }
   return{songs:[],ops,cover:cat,name:cat.name+', Deckblatt'};
 }
 function paginate(songs,cats,look){
@@ -179,7 +198,7 @@ function paginate(songs,cats,look){
     const pages=[];let p=null,y=0;
     const open=()=>{p={songs:[],ops:[]};pages.push(p);y=TOP};
     for(const s of list){
-      const bs=blocks(s,look),h=bs.reduce((a,b)=>a+b.h,0);
+      const bs=blocks({...s,kids:!!(s.kids||cat?.kids)},look),h=bs.reduce((a,b)=>a+b.h,0);
       if(!p)open();
       else if(y+GAP+h>BOT)open();
       else{p.ops.push({k:'l',x1:L,y1:y+GAP/2-1,x2:R,y2:y+GAP/2-1,w:.2,c:'#d4d4d4'});y+=GAP}
@@ -202,10 +221,10 @@ function paginate(songs,cats,look){
 }
 const shift=(o,y)=>'y1'in o?{...o,y1:o.y1+y,y2:o.y2+y}:{...o,y:o.y+y};
 /* Ausschnitt eines Blatts als Vorschau */
-function preview(rows,look){
-  const bs=blocks({title:'x',rows},look).slice(1);let y=3;const ops=[];
+function preview(rows,look,kids){
+  const bs=blocks({title:'x',rows,kids},look).slice(1);let y=3;const ops=[];
   for(const b of bs){for(const o of b.ops)ops.push(shift(o,y));y+=b.h}
-  return bs.length?`<svg class="prev" viewBox="${L-6} 0 ${Math.max(100,Math.min(R-L+10,...[Math.max(...ops.map(o=>o.x2??(o.k==='t'&&!o.mid?o.x+width(o.v,o.s,o.b):o.x+3)))-L+10]))} ${y+2}" font-family="Lied,Helvetica,Arial,sans-serif" role="img" aria-label="Vorschau">${ops.map(svgOp).join('')}</svg>`:'';
+  return bs.length?`<svg class="prev" viewBox="${L-6} 0 ${Math.max(100,Math.min(R-L+10,...[Math.max(...ops.map(o=>o.x2??(o.k==='t'&&!o.mid?o.x+width(o.v,o.s,o.b):o.x+(o.r||3))))-L+10]))} ${y+2}" font-family="Lied,Helvetica,Arial,sans-serif" role="img" aria-label="Vorschau">${ops.map(svgOp).join('')}</svg>`:'';
 }
 const svgOp=o=>o.k==='t'?`<text x="${o.x}" y="${o.y}" font-size="${o.s}" fill="${o.c}"${o.b?' font-weight="800"':''}${o.mid?' text-anchor="middle"':o.end?' text-anchor="end"':''}>${esc(o.v)}</text>`
   :o.k==='c'?`<circle cx="${o.x}" cy="${o.y}" r="${o.r}" fill="${o.c}"/>`
@@ -255,6 +274,6 @@ function convert(text){
 const toText=rows=>rows.filter(r=>r.n.length||r.t).map((r,i)=>r.n.length?r.n.map(out).join(' ')+(r.t?'\n'+r.t:''):(i?'\n':'')+r.t).join('\n');
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-const Core={L,R,TOP,BOT,UP,DN,LOOK,SIZES,NOTE,esc,toks,clean,goodLook,blocks,groups,paginate,preview,svgOp,out,isNotes,scan,parse,convert,toText,syllables,countNotes,language,newId};
+const Core={sticker,KIDS,NO_STICKER,kidInk,L,R,TOP,BOT,UP,DN,LOOK,SIZES,NOTE,esc,toks,clean,goodLook,blocks,groups,paginate,preview,svgOp,out,isNotes,scan,parse,convert,toText,syllables,countNotes,language,newId};
 if(typeof module!=='undefined'&&module.exports)module.exports=Core;else root.Core=Core;
 })(typeof window!=='undefined'?window:globalThis);

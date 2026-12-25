@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { start } = require('../server/index.js');
+const { start, buildIndex } = require('../server/index.js');
 
 const dirs = [];
 const tmp = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'drumdran-')); dirs.push(d); return d; };
@@ -122,4 +122,30 @@ test('Oberfläche: Sicherheitsregeln, Zwischenspeicher, kein Zugriff außerhalb 
     const x = await call('GET', p);
     assert.ok([400, 404].includes(x.status) && !x.text.includes('drumdran"'), p);
   }
+});
+
+test('Nach einem Update lädt die Seite nie alten Code aus einem Zwischenspeicher', async t => {
+  const { call } = await run(t);
+  const html = (await call('GET', '/')).text, refs = [...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m => m[1]);
+  assert.ok(refs.length > 6);
+  for (const r of refs) assert.match(r, /\?v=[0-9a-f]{10}$/, r);
+  const etag = (await call('GET', '/')).headers.get('etag');
+  assert.equal((await call('GET', '/', undefined, { 'If-None-Match': etag })).status, 304);
+
+  // geänderter Inhalt, neue Kennung
+  const web = path.join(tmp(), 'web');
+  fs.cpSync(path.join(__dirname, '..', 'web'), web, { recursive: true });
+  const before = buildIndex(web);
+  assert.equal(buildIndex(web).etag, before.etag, 'ohne Änderung bleibt sie gleich');
+  fs.appendFileSync(path.join(web, 'app.js'), '\n// neu');
+  assert.notEqual(buildIndex(web).etag, before.etag);
+});
+
+test('Kindermodus wird gespeichert, alte Daten ohne Angabe bleiben gültig', async t => {
+  const { call } = await run(t, { starter: { songs: [{ id: 'alt', ...lied() }], cats: [{ id: 'k', name: 'K', pos: 1 }] } });
+  const get = async () => (await call('GET', '/api/mappe')).json;
+  assert.deepEqual([(await get()).songs[0].kids, (await get()).cats[0].kids], [false, false]);
+  await call('PUT', '/api/songs/alt', lied({ kids: true })); await call('PUT', '/api/cats/k', { name: 'K', kids: true, pos: 1 });
+  await call('PATCH', '/api/songs/alt', { cat: 'k' });
+  assert.deepEqual([(await get()).songs[0].kids, (await get()).cats[0].kids], [true, true]);
 });
