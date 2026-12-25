@@ -3,7 +3,7 @@
 # Update:    Stack öffnen → Editor → Update the stack mit „Re-pull image and redeploy“
 services:
   drumdran:
-    image: ghcr.io/lucaskoehler/dumdran:latest
+    image: ghcr.io/lucaskoehler/drumdran:latest
     container_name: drumdran
     restart: unless-stopped
     ports:
