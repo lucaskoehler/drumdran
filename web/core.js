@@ -18,7 +18,7 @@ const SIZES=[[.86,'Klein'],[1,'Mittel'],[1.2,'Groß']];
 const goodLook=v=>{const o={...LOOK};for(const k of['hi','mid','lo'])if(/^#[0-9a-f]{6}$/i.test(v?.[k]))o[k]=v[k];if(SIZES.some(z=>z[0]===v?.size))o.size=v.size;if(v?.mode==='dark')o.mode='dark';return o};
 const colOf=(t,look)=>t[1]==="'"?look.hi:t[1]===','?look.lo:look.mid;
 const L=25,R=195,TOP=18,BOT=283,GAP=9;       // links Platz für die Lochung
-const NUM=5.8,LYR=3.9,HEAD=6.2,SLOT=7.2,BAR=5;
+const NUM=5.8,LYR=4,HEAD=6.2,SLOT=7.2;
 /* Textbreite: im Browser misst die echte Schrift, ohne Browser (Tests) genügt eine Schätzung */
 let measure=(s,bold)=>s.length*(bold?.62:.56);
 if(typeof document!=='undefined'){
@@ -31,17 +31,15 @@ function wrap(s,size,b){
   for(const w of clean(s).split(/\s+/)){const t=l?l+' '+w:w;if(l&&width(t,size,b)>R-L){out.push(l);l=w}else l=t}
   if(l)out.push(l);return out;
 }
-const slot=(t,look)=>(t==='|'?BAR:SLOT)*look.size;
-/* Zeichen einer Zeile auf Druckzeilen verteilen, möglichst an den Trennstrichen */
-function noteLines(items){
+/* Spalten einer Zeile auf Druckzeilen verteilen, möglichst an den Trennstrichen */
+function noteLines(cols,max){
   const groups=[];let g=[];
-  for(const it of items){g.push(it);if(it.t==='|'){groups.push(g);g=[]}}
+  for(const c of cols){if(c.bar&&g.length){groups.push(g);g=[]}g.push(c)}
   if(g.length)groups.push(g);
-  const out=[];let l=[],w=0;
+  const out=[];let l=[];
   for(const gr of groups){
-    const gw=gr.reduce((a,it)=>a+it.w,0);
-    if(l.length&&w+gw>R-L){out.push(l);l=[];w=0}
-    for(const it of gr){if(w+it.w>R-L){out.push(l);l=[];w=0}l.push(it);w+=it.w}
+    if(l.length&&l.length+gr.length>max){out.push(l);l=[]}
+    for(const c of gr){if(l.length>=max){out.push(l);l=[]}l.push(c)}
   }
   if(l.length)out.push(l);return out;
 }
@@ -104,41 +102,57 @@ function syllables(text,n,lang='de'){
   return{fit:tries.find(t=>t.length===n)||null,count:tries[0].length};
 }
 const countNotes=ts=>ts.filter(t=>/[1-7]/.test(t)).length;
-/* Zeichen mit Breite und Silbe. Breite Silben schieben die Zahlen auseinander. */
-function layoutRow(ts,text,look,lang){
-  const {fit}=syllables(text,countNotes(ts),lang);let i=0;
-  return{fit:!!fit,items:ts.map(t=>{
-    const it={t,w:slot(t,look)};
-    if(fit&&/[1-7]/.test(t)){Object.assign(it,fit[i++]);it.sw=width(it.s,LYR,0);it.w=Math.max(it.w,it.sw+(it.hy?2.6:1.6))}
-    return it;
-  })};
+/* Festes Raster: Im ganzen Lied haben alle Zahlen denselben Abstand und stehen Zeile für Zeile untereinander.
+   Trennstriche liegen zwischen zwei Spalten und brauchen keinen eigenen Platz. Das Raster wird nur weiter,
+   wenn zwei Silben nebeneinander sonst zusammenstoßen. */
+const STEP=12,STEP_PLAIN=8.6;
+function layoutSong(s,look){
+  const z=look.size,lang=language(s.rows);let any=false,need=0,half=1.8*z;
+  const rows=(s.rows||[]).map(r=>{
+    const ts=toks(r.n),{fit}=syllables(r.t,countNotes(ts),lang),cols=[];let i=0,bar=false;
+    for(const t of ts){
+      if(t==='|'){bar=true;continue}
+      const c={t,bar:bar&&cols.length>0};bar=false;
+      if(fit&&t!=='-'){Object.assign(c,fit[i++]);c.sw=width(c.s,LYR,0)}
+      cols.push(c);
+    }
+    if(fit)any=true;
+    let last=-1;
+    cols.forEach((c,k)=>{if(!c.s)return;half=Math.max(half,c.sw/2);
+      if(last>=0)need=Math.max(need,((cols[last].sw+c.sw)/2+(cols[last].hy?2.8:1.9))/(k-last));last=k});
+    return{r,ts,fit,cols};
+  });
+  const step=Math.max(any?STEP:STEP_PLAIN*z,SLOT*z,need);
+  // Die breiteste Silbe der ersten Spalte beginnt genau unter dem Titel
+  const max=Math.max(1,Math.floor((R-L-2*half)/step)+1);
+  for(const x of rows)x.lines=noteLines(x.cols,max);
+  const first=Math.max(1.8*z,...rows.flatMap(x=>x.lines.map(l=>(l[0].sw||0)/2)));
+  return{rows,step,x0:L+first};
 }
 function blocks(s,look){
-  const out=[],lang=language(s.rows);
-  wrap(s.title||'Ohne Titel',HEAD,1).forEach((t,i,a)=>out.push({h:i===a.length-1?9:7.5,ops:[{k:'t',x:L,y:5,s:HEAD,b:1,c:'#0a0a0a',v:t}]}));
-  for(const r of s.rows||[]){
-    const ts=toks(r.n),ops=[];let y=ts.length?0:1.4;
-    const z=look.size,{fit,items}=layoutRow(ts,r.t,look,lang);
-    for(const line of noteLines(items)){
-      let x=L-1.9*z;const base=y+6.6*z;
-      const h=(line.some(it=>it.t[1]===',')?9.8:8.8)*z;   // Platz für den Punkt unten
-      line.forEach(({t,w,s,sw,hy},i)=>{
-        const m=x+w/2,c=colOf(t,look);x+=w;
-        if(t==='|')ops.push({k:'l',x1:m,y1:base-4.6*z,x2:m,y2:base+.6*z,w:.3,c:'#a3a3a3'});
-        else if(t==='-')ops.push({k:'l',x1:m-1.6*z,y1:base-2*z,x2:m+1.6*z,y2:base-2*z,w:.45,c:'#737373'});
+  const out=[],z=look.size,{rows,step,x0}=layoutSong(s,look);
+  wrap(s.title||'Ohne Titel',HEAD,1).forEach((t,i,a)=>out.push({h:i===a.length-1?10:7.5,ops:[{k:'t',x:L,y:5,s:HEAD,b:1,c:'#0a0a0a',v:t}]}));
+  for(const {r,ts,fit,lines} of rows){
+    const ops=[];let y=ts.length?0:1.4;
+    for(const line of lines){
+      // mit Silben immer gleich hoch, sonst nur bei Bedarf Platz für den Punkt unten
+      const base=y+6.6*z,h=(fit||line.some(c=>c.t[1]===',')?9.8:8.8)*z,ty=y+h+3.4;
+      line.forEach(({t,bar,s,sw,hy},i)=>{
+        const m=x0+i*step,c=colOf(t,look);
+        if(bar&&i)ops.push({k:'l',x1:m-step/2,y1:base-4.6*z,x2:m-step/2,y2:base+.6*z,w:.3,c:'#b5b5b5'});
+        if(t==='-')ops.push({k:'l',x1:m-1.6*z,y1:base-2*z,x2:m+1.6*z,y2:base-2*z,w:.45,c:'#737373'});
         else{ops.push({k:'t',x:m,y:base,s:NUM*z,b:1,c,v:t[0],mid:1});
           if(t[1])ops.push({k:'c',x:m,y:t[1]==="'"?base-5.5*z:base+1.5*z,r:.55*z,c})}
-        if(s)ops.push({k:'t',x:m,y:y+h+3.2,s:LYR,c:'#525252',v:s,mid:1});
+        if(s)ops.push({k:'t',x:m,y:ty,s:LYR,c:'#404040',v:s,mid:1});
         if(hy){   // Trennstrich in der Mitte bis zur nächsten Silbe
-          const n=line.slice(i+1).findIndex(o=>o.s),gap=n<0?0:line.slice(i+1,i+1+n).reduce((a,o)=>a+o.w,0);
-          const to=n<0?x:x+gap+(line[i+1+n].w-line[i+1+n].sw)/2;
-          ops.push({k:'t',x:(m+sw/2+to)/2,y:y+h+3.2,s:LYR,c:'#525252',v:'-',mid:1});
+          const n=line.findIndex((o,k)=>k>i&&o.s),to=n<0?m+step/2:x0+n*step-line[n].sw/2;
+          ops.push({k:'t',x:(m+sw/2+to)/2,y:ty,s:LYR,c:'#8a8a8a',v:'-',mid:1});
         }
       });
-      y+=h+(fit?4.8:0);
+      y+=h+(fit?5.2:0);
     }
-    if(!fit)for(const t of wrap(String(r.t||'').replace(/_/g,''),LYR,!ts.length)){ops.push({k:'t',x:L,y:y+3.2,s:LYR,b:!ts.length,c:ts.length?'#525252':'#0a0a0a',v:t});y+=4.8}
-    if(ops.length)out.push({h:y+(ts.length?1.6:.4),ops});
+    if(!fit)for(const t of wrap(String(r.t||'').replace(/_/g,''),LYR,!ts.length)){ops.push({k:'t',x:L,y:y+3.2,s:LYR,b:!ts.length,c:ts.length?'#404040':'#0a0a0a',v:t});y+=4.8}
+    if(ops.length)out.push({h:y+(ts.length?2.6:.6),ops});
   }
   return out;
 }

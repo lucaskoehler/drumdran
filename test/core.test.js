@@ -138,3 +138,18 @@ test('Silben stehen mittig unter ihrer Zahl und überlappen sich nicht', () => {
 test('Alle mitgelieferten Liedtexte passen zu ihren Zahlen', () => {
   for (const s of starter.songs) for (const r of s.rows) if (r.t && r.n) assert.ok(C.syllables(r.t, C.countNotes(C.toks(r.n)), C.language(s.rows)).fit, `${s.title}: ${r.t}`);
 });
+
+test('Festes Raster: gleiche Abstände, Zahlen stehen im ganzen Lied untereinander', () => {
+  for (const [size] of C.SIZES) for (const s of starter.songs) {
+    const rows = C.blocks(s, { ...C.LOOK, size }).slice(1).flatMap(b => {
+      const byY = new Map();
+      for (const o of b.ops) if (o.k === 't' && o.b && o.mid || o.k === 'l' && o.y1 === o.y2) {
+        const y = o.k === 't' ? o.y : o.y1 + 2 * size; const k = y.toFixed(2);
+        byY.set(k, [...(byY.get(k) || []), o.k === 't' ? o.x : (o.x1 + o.x2) / 2]);
+      }
+      return [...byY.values()];
+    });
+    const step = rows[0][1] - rows[0][0];
+    for (const r of rows) r.forEach((x, i) => assert.ok(Math.abs(x - (rows[0][0] + i * step)) < 0.01, `${s.title}, Größe ${size}`));
+  }
+});
