@@ -179,6 +179,16 @@ function cover(cat){
   while(z>7&&Math.max(...name.split(/\s+/).map(w=>width(w,z,1)))>R-L)z-=.5;
   const ls=wrap(name,z,1),lh=z*1.15,y0=148.5-(ls.length-1)*lh/2+z*.35;
   ls.forEach((v,i)=>ops.push({k:'t',x:(L+R)/2,y:y0+i*lh,s:z,b:1,c:'#0a0a0a',v,mid:1}));
+  /* Kindermodus: Farbe, Zahl und Note der acht Aufkleber, mittig unter dem Namen */
+  if(cat.kids){
+    const r=8,d=21,s=10,cy=y0+(ls.length-1)*lh+28;
+    ["1","2","3","4","5","6","7","1'"].forEach((t,i)=>{
+      const x=(L+R)/2+(i-3.5)*d,base=cy+s*.353,c=kidInk(t);
+      ops.push({k:'c',x,y:cy,r,c:sticker(t)},{k:'t',x,y:base,s,b:1,c,v:t[0],mid:1});
+      if(t[1])ops.push({k:'c',x,y:base-s*.948,r:s*.095,c});
+      ops.push({k:'t',x,y:cy+r+8.5,s:8,b:1,c:'#0a0a0a',v:'CDEFGAHC'[i],mid:1});
+    });
+  }
   return{songs:[],ops,cover:cat,name:cat.name+', Deckblatt'};
 }
 function paginate(songs,cats,look){

@@ -181,3 +181,18 @@ test('Kindermodus: Kreise bleiben im Blatt, berühren sich nicht und decken kein
     });
   }
 });
+
+test('Deckblatt: Farbleiste nur bei Kategorien im Kindermodus, mittig unter dem Namen', () => {
+  const cover = cat => C.paginate([song('x', 2, 'k')], [{ id: 'k', ...cat }], C.LOOK)[0];
+  assert.deepEqual(cover({ name: 'K' }).ops.map(o => o.v), ['K']);
+  for (const name of ['Kinderlieder', 'Die schönsten Lieder zum Singen und Tanzen für alle Kinder']) {
+    const { ops } = cover({ name, kids: true }), plain = cover({ name }).ops, big = ops.filter(o => o.k === 'c' && o.r > 2);
+    assert.deepEqual(ops.slice(0, plain.length), plain, 'der Name bleibt an seiner Stelle');
+    assert.deepEqual(big.map(o => o.c), [...C.KIDS, C.KIDS[0]]);
+    const text = ops.slice(plain.length).filter(o => o.k === 't').map(o => o.v).join('');
+    assert.equal(text, '1C2D3E4F5G6A7H1C');
+    assert.ok(Math.abs((big[0].x + big[7].x) / 2 - (C.L + C.R) / 2) < 0.01);
+    assert.ok(big[0].x - big[0].r >= C.L && big[7].x + big[7].r <= C.R);
+    assert.ok(big[0].y - big[0].r > plain.at(-1).y + 5 && Math.max(...ops.map(o => o.y)) < 297 - 15);
+  }
+});

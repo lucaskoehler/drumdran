@@ -8,7 +8,7 @@ Der Liedtext steht unter den Zahlen, jede Silbe unter ihrem Ton. Die App trennt 
 
 ## Kindermodus
 
-Für Trommeln mit farbigen Aufklebern: Die Zahlen stehen in Kreisen in der Farbe ihrer Zunge. Einschalten lässt er sich für ein Lied oder für eine ganze Kategorie. Farben haben 1 bis 7 und das hohe 1, Töne ohne Aufkleber sind grau.
+Für Trommeln mit farbigen Aufklebern: Die Zahlen stehen in Kreisen in der Farbe ihrer Zunge. Einschalten lässt er sich für ein Lied oder für eine ganze Kategorie. Farben haben 1 bis 7 und das hohe 1, Töne ohne Aufkleber sind grau. Bei einer Kategorie im Kindermodus zeigt das Deckblatt alle Farben mit Zahl und Note.
 
 ## Installation mit Portainer
 
