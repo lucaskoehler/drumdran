@@ -22,7 +22,7 @@ HTTP-Monitor auf `https://drumdran.home.<deine-domain>/health`. Die Antwort enth
 
 ## Updates
 
-Jeder Push auf `main` testet die App und baut danach `ghcr.io/lucaskoehler/dumdran:latest` für x86 und ARM. In Portainer den Stack öffnen, **Editor → Update the stack** und dabei **Re-pull image and redeploy** einschalten. Ein Git-Tag wie `v0.1.0` erzeugt zusätzlich das Image `:0.1.0`, dazu gibt es jede Version mit kurzem Commit-Hash (`sha-1a2b3c4`).
+Jeder Push auf `main` testet die App und baut danach `ghcr.io/lucaskoehler/drumdran:latest` für x86 und ARM. In Portainer den Stack öffnen, **Editor → Update the stack** und dabei **Re-pull image and redeploy** einschalten. Ein Git-Tag wie `v0.1.0` erzeugt zusätzlich das Image `:0.1.0`, dazu gibt es jede Version mit kurzem Commit-Hash (`sha-1a2b3c4`).
 
 ## Daten und Backup
 
