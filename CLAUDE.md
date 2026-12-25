@@ -21,4 +21,5 @@
 - `web/fonts/lied-*.ttf` sind Nunito mit zusätzlichen Ziffern samt Punkt (Ligatur mit U+0307 und U+0323). Nicht durch das normale Nunito ersetzen, sonst verrutschen die Punkte im Textfeld.
 - Neue Lieder kommen ans Ende ihrer Kategorie, damit schon gedruckte Blätter gültig bleiben. Jede Kategorie beginnt auf einem neuen Blatt und hat ein Deckblatt nur mit ihrem Namen.
 - Farben stehen als Variablen oben in `web/styles.css`: Beere (`--acc`) für Hauptaktionen, Apricot (`--tint`) für Kategorien. Schriftgrößen der Oberfläche: 26, 18, 16, 14.
+- Der Server hängt in der Startseite an jede Datei eine Kennung (`buildIndex` in `server/index.js`). Sonst mischt ein Zwischenspeicher nach einem Update neue Seite und alten Code (so passiert bei v0.3.0). Neue Dateien in `web/index.html` immer mit `src` oder `href` einbinden.
 - Strenge CSP: keine eingebetteten Skripte, nichts von fremden Servern. jsPDF liegt in `web/vendor` (`npm run build:vendor` nach einem Update).

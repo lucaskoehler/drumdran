@@ -17,6 +17,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { pipeline } = require('node:stream');
 const { Store, StoreError } = require('./store');
 const pkg = require('../package.json');
@@ -32,12 +33,35 @@ const CSP = [
 ].join('; ');
 const MAX_BODY = 2 * 1048576;
 
+/*
+ * Startseite mit Kennung an jeder Datei (app.js?v=1a2b3c4d5e). Die Kennung ändert sich mit dem Inhalt von web/.
+ * So kann kein Zwischenspeicher (Browser, Nginx Proxy Manager) alten Code zu einer neuen Seite liefern.
+ */
+function buildIndex(webDir) {
+  const hash = crypto.createHash('sha256');
+  const walk = dir => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const f = path.join(dir, e.name);
+      if (e.isDirectory()) walk(f); else hash.update(path.relative(webDir, f)).update(fs.readFileSync(f));
+    }
+  };
+  walk(webDir);
+  const v = hash.digest('hex').slice(0, 10);
+  const html = fs.readFileSync(path.join(webDir, 'index.html'), 'utf8')
+    .replace(/((?:src|href)="[\w./-]+\.(?:js|css|svg|png|webmanifest))"/g, `$1?v=${v}"`);
+  return { body: Buffer.from(html), etag: `"${v}"` };
+}
+
 function createApp(opts = {}) {
   const dataDir = path.resolve(opts.dataDir || process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
   const webDir = path.join(__dirname, '..', 'web');
   const version = (process.env.DRUMDRAN_VERSION || pkg.version).replace(/^v/, '');
   const revision = (process.env.DRUMDRAN_REVISION || '').slice(0, 7);
   const store = new Store(dataDir, opts.starter !== undefined ? opts.starter : require('./start.json'));
+
+  // Im Betrieb ändern sich die Dateien nicht, bei der Entwicklung schon
+  let index = null;
+  const getIndex = () => (process.env.NODE_ENV === 'production' && index) || (index = buildIndex(webDir));
 
   const send = (res, status, body) => {
     res.writeHead(status, {
@@ -86,12 +110,23 @@ function createApp(opts = {}) {
     return send(res, 200, await run[m]());
   }
 
+  function serveIndex(req, res) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'Methode nicht erlaubt.');
+    const { body, etag } = getIndex();
+    const headers = {
+      'Content-Type': TYPES['.html'], 'Cache-Control': 'no-cache', ETag: etag, 'Content-Security-Policy': CSP,
+      'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer'
+    };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+    res.writeHead(200, { ...headers, 'Content-Length': body.length });
+    res.end(req.method === 'HEAD' ? undefined : body);
+  }
+
   function serveStatic(req, res, pathname) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'Methode nicht erlaubt.');
     let rel;
     try { rel = decodeURIComponent(pathname); } catch (e) { return fail(res, 400, 'Ungültiger Pfad.'); }
     if (rel.includes('\0')) return fail(res, 400, 'Ungültiger Pfad.');
-    if (rel.endsWith('/')) rel += 'index.html';
     const file = path.resolve(webDir, '.' + path.posix.normalize('/' + rel));
     if (!file.startsWith(webDir + path.sep)) return fail(res, 404, 'Nicht gefunden.');
     fs.stat(file, (err, st) => {
@@ -103,7 +138,6 @@ function createApp(opts = {}) {
         'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', ETag: etag,
         'Cache-Control': 'no-cache' // immer nachfragen, damit ein Update sofort ankommt
       };
-      if (ext === '.html') headers['Content-Security-Policy'] = CSP;
       if (req.headers['if-none-match'] === etag) { delete headers['Content-Length']; res.writeHead(304, headers); return res.end(); }
       if (req.method === 'HEAD') { res.writeHead(200, headers); return res.end(); }
       const rs = fs.createReadStream(file);
@@ -119,6 +153,7 @@ function createApp(opts = {}) {
       try { p = new URL(req.url, 'http://localhost').pathname; } catch (e) { return fail(res, 400, 'Ungültige Adresse.'); }
       if (p === '/health') return send(res, 200, health());
       if (p === '/api' || p.startsWith('/api/')) return await api(req, res, p.slice(5).split('/').filter(Boolean));
+      if (p === '/' || p === '/index.html') return serveIndex(req, res);
       return serveStatic(req, res, p);
     } catch (e) {
       if (e instanceof StoreError) return fail(res, e.status, e.message);
@@ -137,7 +172,7 @@ async function start(opts = {}) {
   return app;
 }
 
-module.exports = { createApp, start };
+module.exports = { createApp, start, buildIndex };
 
 if (require.main === module) {
   start().then(app => {
