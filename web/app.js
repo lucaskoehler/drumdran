@@ -156,17 +156,32 @@ function catDialog(c,nameOnly){
 }
 
 /* ---------- Aussehen ---------- */
-const COL=[['#0a0a0a','Schwarz'],['#737373','Grau'],['#dc2626','Rot'],['#ea580c','Orange'],['#15803d','Grün'],['#0e7490','Türkis'],['#1d4ed8','Blau'],['#7e22ce','Lila'],['#db2777','Pink']];
-function lookUi(){
-  $('lprev').innerHTML=preview([{n:"5, 6, 1 2 3 | 5 1' 2' 3'",t:'So sehen die Zahlen auf dem Blatt aus'}],look);
-  $('lbody').innerHTML=[['hi','Punkt oben (hohe Töne)'],['mid','Ohne Punkt'],['lo','Punkt unten (tiefe Töne)']].map(([k,h])=>{
-    const own=!COL.some(c=>c[0]===look[k]);
-    return `<h3>${h}</h3><div class="sw">${COL.map(([c,n])=>`<button style="background:${c}" data-lk="${k}" data-c="${c}" aria-label="${n}" aria-pressed="${look[k]===c}"></button>`).join('')}<label class="${own?'on':''}" style="background:${own?look[k]:'conic-gradient(#ef4444,#f59e0b,#22c55e,#06b6d4,#3b82f6,#a855f7,#ef4444)'}"><input type="color" id="c-${k}" data-lk="${k}" value="${look[k]}" aria-label="Eigene Farbe"></label></div>`}).join('')
-    +`<h3>Größe der Zahlen</h3><div class="seg three">${SIZES.map(([z,n])=>`<button data-z="${z}" aria-pressed="${look.size===z}">${n}</button>`).join('')}</div><h3>App</h3><div class="seg">${[['light','sun','Hell'],['dark','moon','Dunkel']].map(([m,i,n])=>`<button data-mode="${m}" aria-pressed="${look.mode===m}">${icon(i)}${n}</button>`).join('')}</div>`;
+/* Die 15 Zungen von oben gesehen, Radius der Trommel = 100: Ton, Lage der Zahl, halbe Breite.
+   Jede Zunge ist innen rund und nach außen offen, die große in der Mitte nach unten. */
+const TONGUES=[["3'",0,-77,11],["2'",-58,-51,11],['2',-24,-51,12],['3',21,-53,12],["1'",57,-52,11],['7',-54,-17,13],['1',52,-18,13],['3,',0,-14,20],
+  ['7,',-75,12,11],['6',75,9,11],['5,',-45,31,12],['6,',45,29,12],['5',-35,66,11],['4',0,54,16],['4,',37,66,11]];
+const toneKey=t=>t[1]==="'"?'hi':t[1]===','?'lo':'mid';
+function drumSvg(){
+  const f=n=>n.toFixed(1);
+  return `<svg class="drum" viewBox="-110 -110 220 220" role="img" aria-label="Trommel mit den Farben der drei Tongruppen"><circle class="rope" r="106"/><circle class="body" r="100"/>${TONGUES.map(([t,x,y,w])=>{
+    const mid=t==='3,'||t==='4',r=Math.hypot(x,y),dx=mid?0:x/r,dy=mid?1:y/r,len=t==='3,'?42:93-r;
+    // Punkt u nach außen, v quer dazu
+    const at=(u,v)=>f(x+dx*u-dy*v)+' '+f(y+dy*u+dx*v);
+    return `<g class="t-${toneKey(t)}"><path d="M${at(len,-w*1.12)}L${at(0,-w)}A${w} ${w} 0 0 0 ${at(0,w)}L${at(len,w*1.12)}"/><text x="${x}" y="${y+5}">${t[0]}</text>${t[1]?`<circle cx="${x}" cy="${t[1]==="'"?y-8.6:y+8.8}" r="1.7"/>`:''}</g>`}).join('')}</svg>`;
 }
-$('lookb').onclick=()=>{lookUi();openQuiet($('look'))};
-$('lbody').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.c)look[d.lk]=d.c;else if(d.mode){look.mode=d.mode;applyMode()}else look.size=+d.z;lookUi()});
-$('lbody').addEventListener('change',e=>{if(e.target.type==='color'){look[e.target.dataset.lk]=e.target.value;lookUi()}});
+/* Einmal aufbauen und danach nur Werte ändern: Wird das Farbfeld neu erzeugt, schließt sich die Farbauswahl */
+$('lbody').innerHTML=drumSvg()
+  +`<div class="tones">${[['hi','Punkt oben','hohe Töne'],['mid','Ohne Punkt','mittlere Töne'],['lo','Punkt unten','tiefe Töne']].map(([k,h,n])=>`<label class="tone"><span>${h}<small>${n}</small></span><i class="t-${k}"></i><input type="color" id="c-${k}" data-lk="${k}" aria-label="Farbe für ${h}, ${n}"></label>`).join('')}</div>`
+  +`<h3>Größe der Zahlen auf dem Blatt</h3><div class="seg three">${SIZES.map(([z,n])=>`<button data-z="${z}">${n}</button>`).join('')}</div><div id="lprev"></div>`
+  +`<h3>App</h3><div class="seg">${[['light','sun','Hell'],['dark','moon','Dunkel']].map(([m,i,n])=>`<button data-mode="${m}">${icon(i)}${n}</button>`).join('')}</div>`;
+function lookUi(){
+  for(const k of['hi','mid','lo']){$('lbody').style.setProperty('--t-'+k,look[k]);if($('c-'+k).value!==look[k])$('c-'+k).value=look[k]}
+  for(const b of $('lbody').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.mode?b.dataset.mode===look.mode:+b.dataset.z===look.size);
+  $('lprev').innerHTML=preview([{n:"5, 6, 1 2 3 | 5 1' 2' 3'",t:''}],look);
+}
+$('lookb').onclick=()=>{lookUi();openQuiet($('look'));$('look').scrollTop=0};
+$('lbody').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.mode){look.mode=d.mode;applyMode()}else look.size=+d.z;lookUi()});
+$('lbody').addEventListener('input',e=>{if(e.target.type==='color'){look[e.target.dataset.lk]=e.target.value;lookUi()}});
 $('lreset').onclick=()=>{look={...LOOK,mode:look.mode};lookUi()};
 $('lok').onclick=()=>$('look').close();
 $('look').addEventListener('close',async()=>{

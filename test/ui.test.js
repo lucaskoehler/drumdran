@@ -101,12 +101,12 @@ test('PDF der ganzen Mappe und einer einzelnen Seite', async t => {
 
 test('Farben und Dunkelmodus bleiben nach dem Neuladen', async t => {
   const page = await open(t);
-  await page.click('#lookb'); await page.click('[data-lk=hi][data-c="#1d4ed8"]'); await page.click('[data-mode=dark]');
+  await page.click('#lookb'); await page.fill('#c-hi', '#1d4ed8'); await page.click('[data-mode=dark]');
   await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/look')), page.click('#lok')]);
   await page.reload(); await page.locator('.card').first().waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'dark');
   await page.click('#lookb');
-  assert.equal(await page.getAttribute('[data-lk=hi][data-c="#1d4ed8"]', 'aria-pressed'), 'true');
+  assert.equal(await page.inputValue('#c-hi'), '#1d4ed8');
   await page.click('[data-mode=light]'); await page.click('#lok');
 });
 
@@ -157,4 +157,20 @@ test('Tastenfeld zeigt genau die 15 Zungen der Trommel', async t => {
   const keys = await page.locator('#keys [data-k]').evaluateAll(l => l.map(b => b.dataset.k).filter(k => /\d/.test(k)));
   assert.deepEqual(keys, ["1'", "2'", "3'", '1', '2', '3', '4', '5', '6', '7', '3,', '4,', '5,', '6,', '7,']);
   await page.click('#close');
+});
+
+test('Aussehen: Trommel mit 15 Zungen, Farbe je Gruppe über die Farbauswahl', async t => {
+  const page = await open(t);
+  await page.click('#lookb');
+  const drum = () => page.locator('.drum g').evaluateAll(l => l.map(g => [g.querySelector('text').textContent + (g.querySelector('circle') ? (g.classList.contains('t-hi') ? "'" : ',') : ''), getComputedStyle(g.querySelector('text')).fill]));
+  const before = await drum();
+  assert.deepEqual(before.map(d => d[0]).sort(), ["1'", "2'", "3'", '1', '2', '3', '4', '5', '6', '7', '3,', '4,', '5,', '6,', '7,'].sort());
+  assert.equal(await page.locator('#lbody input[type=color]').count(), 3);
+  const field = await page.locator('#c-lo').elementHandle();
+  await page.fill('#c-lo', '#00aa55');
+  for (const [i, [tone, color]] of (await drum()).entries()) assert.equal(color, tone.endsWith(',') ? 'rgb(0, 170, 85)' : before[i][1], tone);
+  assert.ok(await field.evaluate(e => e.isConnected), 'das Farbfeld bleibt bestehen, sonst schließt sich die Auswahl');
+  await page.click('#lreset');
+  assert.equal(await page.inputValue('#c-lo'), '#0a0a0a');
+  await page.click('#lok');
 });
