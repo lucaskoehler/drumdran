@@ -6,6 +6,10 @@ Liedermappe für die Zungentrommel (C-Dur, 15 Töne): Lieder als Zahlen eingeben
 
 Der Liedtext steht unter den Zahlen, jede Silbe unter ihrem Ton. Die App trennt deutsche und englische Texte selbst. Passen Silben und Zahlen nicht zusammen, bleibt die Zeile am Stück, und beim Bearbeiten erscheint ein Hinweis. Dann hilft man von Hand nach: `dia-mond` trennt ein Wort, `wer_` hält eine Silbe über die nächste Zahl.
 
+## Neue Lieder mit KI
+
+Das Info-Symbol oben rechts enthält einen fertigen Text für Chatbots. Kopieren, das gewünschte Lied ergänzen und die Antwort unter **Neues Lied** einfügen.
+
 ## Kindermodus
 
 Für Trommeln mit farbigen Aufklebern: Die Zahlen stehen in Kreisen in der Farbe ihrer Zunge. Einschalten lässt er sich für ein Lied oder für eine ganze Kategorie. Farben haben 1 bis 7 und das hohe 1, Töne ohne Aufkleber sind grau. Bei einer Kategorie im Kindermodus zeigt das Deckblatt alle Farben mit Zahl und Note.

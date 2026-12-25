@@ -220,3 +220,21 @@ test('Aussehen: acht Farbpunkte auf der Trommel, Tonhöhe steht vorn', async t =
   assert.deepEqual(await page.locator('.tone span').allTextContents(), ['Hohe TönePunkt oben', 'Mittlere Töneohne Punkt', 'Tiefe TönePunkt unten']);
   await page.click('#lok');
 });
+
+test('Info: Text für Chatbots lässt sich kopieren, sein Beispiel passt zur App', async t => {
+  const page = await open(t);
+  assert.equal((await page.locator('.hb').textContent()).trim(), '', 'oben nur Symbole');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.click('#infob');
+  assert.notEqual(await page.evaluate(() => document.activeElement.id), 'prompt', 'keine Tastatur beim Öffnen');
+  await page.click('#icopy'); await page.locator('#toast', { hasText: 'Kopiert' }).waitFor();
+  const text = await page.inputValue('#prompt');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), text);
+  const rows = await page.evaluate(s => Core.parse(Core.convert(s)).map(r => [r.n.join(' '), r.t]), text.split('Beispiel:\n')[1].split('\n\n')[0]);
+  assert.deepEqual(rows, [['1 2 3 4 | 5 5', 'Alle meine Entchen'], ['6 6 6 6 | 5 -', 'schwimmen auf dem See,']]);
+  // ohne HTTPS fehlt die Zwischenablage, dann hilft die Markierung
+  await page.evaluate(async () => { await navigator.clipboard.writeText(''); Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); window.kopie = ''; document.addEventListener('copy', () => { window.kopie = String(document.activeElement.value); }); });
+  await page.click('#icopy');
+  assert.equal(await page.evaluate(() => window.kopie), text);
+  await page.click('#ino');
+});

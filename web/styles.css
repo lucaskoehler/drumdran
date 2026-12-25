@@ -29,7 +29,7 @@ header{position:sticky;top:0;z-index:2;background:var(--desk);padding:10px 16px 
 header>div,main{max-width:720px;margin:auto}
 h1{font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
 header .h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-header .btn{margin-right:-10px}
+.hb{display:flex;margin-right:-10px}.hb .btn{width:44px;padding:0}.hb .i{width:22px;height:22px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--muted);border-radius:10px;padding:4px}
 .seg button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border:0;border-radius:7px;background:none;color:var(--soft);font-size:16px}
 .seg button[aria-pressed=true]{background:var(--sel);color:var(--tink);box-shadow:0 1px 3px #0003}
@@ -161,3 +161,7 @@ dialog:focus{outline:none}
 #ed.kids .n.hi::before{top:3px}#ed.kids .n.lo::after{bottom:3px}
 #ed.kids #keys :is(.hi,.mid,.lo){background:var(--k);border-color:var(--k);color:#fff}
 #ed.kids .n.k3,#ed.kids #keys .k3{color:#3d3000}
+
+/* ---------- Text für Chatbots ---------- */
+.steps{margin:0 0 14px;padding-left:22px;line-height:1.4}.steps li+li{margin-top:6px}
+#prompt{display:block;width:100%;height:240px;min-height:0;resize:none;font-size:16px;line-height:1.45}

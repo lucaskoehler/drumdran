@@ -202,8 +202,19 @@ $('lreset').onclick=()=>{look={...LOOK,mode:look.mode};lookUi()};
 $('lok').onclick=()=>$('look').close();
 $('look').addEventListener('close',async()=>{
   if(ready)draw();
-  try{await api.put('look',look)}catch{toast('Das Aussehen konnte nicht gespeichert werden.')}
+  try{await api.put('look',look)}catch{toast('Die Einstellungen konnten nicht gespeichert werden.')}
 });
+
+/* ---------- Text für Chatbots ---------- */
+$('infob').onclick=()=>{openQuiet($('info-d'));$('info-d').scrollTop=0;$('prompt').scrollTop=0};
+$('ino').onclick=()=>$('info-d').close();
+$('icopy').onclick=async()=>{
+  const p=$('prompt');let ok=false;
+  try{await navigator.clipboard.writeText(p.value);ok=true}
+  // ohne HTTPS gibt es die Zwischenablage nicht, dann über die Markierung
+  catch{p.focus();p.setSelectionRange(0,p.value.length);try{ok=document.execCommand('copy')}catch{}}
+  toast(ok?'Kopiert':'Kopieren ging nicht. Der Text ist markiert, kopiere ihn von Hand.');
+};
 
 /* ---------- Lied eingeben ---------- */
 const noteCls=t=>t==='|'||t==='-'?'n sep':'n'+(t[1]==="'"?' hi':t[1]===','?' lo':' mid')+' k'+(sticker(t)?t[0]:0);
