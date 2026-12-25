@@ -1,17 +1,19 @@
 'use strict';
 /* Oberfläche: Liste, Blätter, Eingabe, Kategorien, Aussehen. Rechnen und Layout stehen in core.js. */
 {
-const {L,R,UP,DN,LOOK,SIZES,NOTE,esc,toks,goodLook,groups,paginate,preview,svgOp,out,parse,convert,toText,newId}=Core;
-const {api,savePdf}=Drum;
+const {L,R,UP,DN,LOOK,SIZES,NOTE,esc,toks,goodLook,groups,paginate,preview,svgOp,out,parse,convert,toText,schedule,newId}=Core;
+const {api,savePdf,player}=Drum;
 const $=i=>document.getElementById(i);
 const icon=n=>`<svg class="i"><use href="#${n}"/></svg>`;
 
 /* ---------- Mappe ---------- */
 let look={...LOOK};
 let songs=[],cats=[],pages=[],view='list',E=null;
+/* Knopf zum Abspielen. Der Kreis darum füllt sich mit dem Fortschritt (siehe paintPlay). */
+const playBtn=(key,title)=>`<button class="play" data-play="${esc(key)}" data-title="${esc(title)}" aria-label="${esc(title)} abspielen"><svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/><circle class="p" cx="22" cy="22" r="20" pathLength="1"/></svg>${icon('play')}</button>`;
 function listHtml(){
   if(!songs.length&&!cats.length)return '';
-  return groups(songs,cats).map(({cat,songs:l})=>`<section class="card">${cats.length?`<div class="gh${cat?'':' rest'}">${icon(cat?'dir':'music')}<div><h2>${esc(cat?cat.name:'Ohne Kategorie')}</h2><small>${l.length===1?'1 Lied':l.length+' Lieder'}</small></div>${cat?`<button class="btn ghost" data-cat="${esc(cat.id)}" aria-label="Kategorie ${esc(cat.name)} bearbeiten">${icon('pencil')}</button>`:''}</div>`:''}<div class="list">${l.map(s=>`<div class="li"><button class="go" data-go="${esc(s.id)}"><b>${esc(s.title)}</b><small>${toks((s.rows.find(r=>toks(r.n).length)||{}).n).map(t=>/[1-7]/.test(t)?`<i class="${noteCls(t).slice(2)}">${t[0]}</i>`:noteTxt(t)).join(' ')}</small></button><button class="btn ghost" data-edit="${esc(s.id)}" aria-label="${esc(s.title)} bearbeiten">${icon('pencil')}</button></div>`).join('')||'<p class="none">Noch keine Lieder in dieser Kategorie.</p>'}</div></section>`).join('')
+  return groups(songs,cats).map(({cat,songs:l})=>`<section class="card">${cats.length?`<div class="gh${cat?'':' rest'}">${icon(cat?'dir':'music')}<div><h2>${esc(cat?cat.name:'Ohne Kategorie')}</h2><small>${l.length===1?'1 Lied':l.length+' Lieder'}</small></div>${cat?`<button class="btn ghost" data-cat="${esc(cat.id)}" aria-label="Kategorie ${esc(cat.name)} bearbeiten">${icon('pencil')}</button>`:''}</div>`:''}<div class="list">${l.map(s=>`<div class="li">${playBtn(s.id,s.title)}<button class="go" data-edit="${esc(s.id)}"><b>${esc(s.title)}</b><small>${toks((s.rows.find(r=>toks(r.n).length)||{}).n).map(t=>/[1-7]/.test(t)?`<i class="${noteCls(t).slice(2)}">${t[0]}</i>`:noteTxt(t)).join(' ')}</small></button><button class="btn ghost" data-go="${esc(s.id)}" aria-label="${esc(s.title)} im Blatt zeigen">${icon('file')}</button></div>`).join('')||'<p class="none">Noch keine Lieder in dieser Kategorie.</p>'}</div></section>`).join('')
     +`<button class="btn newcat" data-newcat>${icon('folder')}Neue Kategorie</button>`;
 }
 const sheetsHtml=()=>pages.map((p,i)=>`<section class="card page"><svg viewBox="0 0 210 297" font-family="Lied,Helvetica,Arial,sans-serif">${p.cover?`<g class="song" role="button" tabindex="0" data-cat="${esc(p.cover.id)}" aria-label="Kategorie ${esc(p.cover.name)} bearbeiten"><rect width="210" height="297"/></g>`:''}${p.songs.map(s=>`<g class="song" role="button" tabindex="0" data-id="${esc(s.id)}" aria-label="${esc(s.title)} ändern"><rect x="${L-5}" y="${s.y-3}" width="${R-L+10}" height="${s.h+4}" rx="4"/></g>`).join('')}<g pointer-events="none">${p.ops.map(svgOp).join('')}</g></svg><div class="cap"><span>${esc(p.name)}</span><button class="btn ghost" data-page="${i}">${icon('printer')}Seite drucken</button></div></section>`).join('');
@@ -25,6 +27,7 @@ function draw(){
   $('pdf').disabled=!pages.length;
   document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   $('pages').innerHTML=(view==='list'?listHtml():sheetsHtml())||`<div class="empty">${icon('music')}<p>Die Mappe ist noch leer. Lege mit „Neues Lied“ los.</p></div>`;
+  paintPlay();
 }
 function reveal(id){
   const el=[...$('pages').querySelectorAll('[data-id],[data-go]')].find(e=>(e.dataset.id||e.dataset.go)===id);
@@ -34,7 +37,8 @@ document.querySelector('header .seg').addEventListener('click',e=>{const b=e.tar
 $('pages').addEventListener('click',e=>{
   const q=k=>e.target.closest(`[data-${k}]`)?.dataset;
   let d;
-  if(d=q('page'))print([+d.page]);
+  if(d=q('play')){const s=songs.find(s=>s.id===d.play);if(s)play(s.id,s.rows)}
+  else if(d=q('page'))print([+d.page]);
   else if(d=q('edit'))edit(d.edit);
   else if(d=q('go')){view='sheets';draw();reveal(d.go)}
   else if(d=q('cat'))catDialog(cats.find(c=>c.id===d.cat));
@@ -73,8 +77,8 @@ function setMode(m){
   if(m===E.mode)return;
   if(m==='text')E.text=toText(E.rows);
   else{E.rows=parse(E.text);if(!E.rows.length)E.rows=[{n:[],t:''}];E.on=0;E.at=E.rows[0].n.length}
-  E.mode=m;try{localStorage.setItem('eingabe',m)}catch{}
-  modeUi();
+  E.mode=m;
+  modeUi();paintPlay();
 }
 function modeUi(){
   $('ed').classList.toggle('text',E.mode==='text');
@@ -127,7 +131,8 @@ $('cat').addEventListener('change',async()=>{
 function catDialog(c,nameOnly){
   $('cdh').textContent=c?'Kategorie bearbeiten':'Neue Kategorie';$('cname').value=c?c.name:'';$('cdel').hidden=!c;
   $('csongs').innerHTML=nameOnly||!songs.length?'':'<h3>Lieder in dieser Kategorie</h3>'+songs.map(s=>{const o=cats.find(x=>x.id===s.cat);return `<label class="chk"><input type="checkbox" value="${esc(s.id)}"${c&&s.cat===c.id?' checked':''}><span>${esc(s.title)}</span>${o&&o!==c?`<small>${esc(o.name)}</small>`:''}</label>`}).join('');
-  $('cd').showModal();if(c)document.activeElement?.blur();$('cd').scrollTop=0;
+  if(c)openQuiet($('cd'));else $('cd').showModal();
+  $('cd').scrollTop=0;
   return new Promise(res=>{
     let id=null;$('cd').onclose=()=>res(id);
     $('cno').onclick=()=>$('cd').close();
@@ -163,7 +168,7 @@ function lookUi(){
     return `<h3>${h}</h3><div class="sw">${COL.map(([c,n])=>`<button style="background:${c}" data-lk="${k}" data-c="${c}" aria-label="${n}" aria-pressed="${look[k]===c}"></button>`).join('')}<label class="${own?'on':''}" style="background:${own?look[k]:'conic-gradient(#ef4444,#f59e0b,#22c55e,#06b6d4,#3b82f6,#a855f7,#ef4444)'}"><input type="color" id="c-${k}" data-lk="${k}" value="${look[k]}" aria-label="Eigene Farbe"></label></div>`}).join('')
     +`<h3>Größe der Zahlen</h3><div class="seg three">${SIZES.map(([z,n])=>`<button data-z="${z}" aria-pressed="${look.size===z}">${n}</button>`).join('')}</div><h3>App</h3><div class="seg">${[['light','sun','Hell'],['dark','moon','Dunkel']].map(([m,i,n])=>`<button data-mode="${m}" aria-pressed="${look.mode===m}">${icon(i)}${n}</button>`).join('')}</div>`;
 }
-$('lookb').onclick=()=>{lookUi();$('look').showModal();document.activeElement?.blur()};
+$('lookb').onclick=()=>{lookUi();openQuiet($('look'))};
 $('lbody').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.c)look[d.lk]=d.c;else if(d.mode){look.mode=d.mode;applyMode()}else look.size=+d.z;lookUi()});
 $('lbody').addEventListener('change',e=>{if(e.target.type==='color'){look[e.target.dataset.lk]=e.target.value;lookUi()}});
 $('lreset').onclick=()=>{look={...LOOK,mode:look.mode};lookUi()};
@@ -177,23 +182,24 @@ $('look').addEventListener('close',async()=>{
 const noteCls=t=>t==='|'||t==='-'?'n sep':'n'+(t[1]==="'"?' hi':t[1]===','?' lo':' mid');
 const noteTxt=t=>t==='-'?'–':t[0];
 const keyName=t=>t==='|'?'Trennstrich':t==='-'?'Klingen lassen':t[0]+(t[1]==="'"?' hoch':t[1]===','?' tief':'');
-$('keys').innerHTML="1' 2' 3' 4' 5' | - 1 2 3 4 5 6 7 5, 6, 7,".split(' ').map(t=>`<button class="${noteCls(t).slice(2)}" data-k="${t}" aria-label="${keyName(t)}">${noteTxt(t)}</button>`).join('')
-  +`<button class="w" data-k="enter">${icon('enter')}Zeile</button><button class="w" data-k="back" aria-label="Letzte Zahl löschen">${icon('back')}</button><p>| trennt Gruppen, – lässt den Ton klingen</p>`;
+// die 15 Zungen der Trommel: tief 3 bis 7 (E3 bis H3), Mitte 1 bis 7, hoch 1 bis 3 (C5 bis E5)
+const keysHtml=l=>l.split(' ').map(t=>`<button class="${noteCls(t).slice(2)}" data-k="${t}" aria-label="${keyName(t)}">${noteTxt(t)}</button>`).join('');
+$('keys').innerHTML=keysHtml("1' 2' 3' | -")+`<button class="w" data-k="enter">${icon('enter')}Zeile</button>`+keysHtml('1 2 3 4 5 6 7 3, 4, 5, 6, 7,')
+  +`<button class="w" data-k="back" aria-label="Letzte Zahl löschen">${icon('back')}</button><p>| trennt Gruppen, – lässt den Ton klingen</p>`;
 
 function edit(id){
   const s=songs.find(x=>x.id===id);
   const rows=s?s.rows.map(r=>({n:toks(r.n),t:r.t||''})):[{n:[],t:''}];
   if(!rows.length)rows.push({n:[],t:''});
-  let mode='keys';try{if(localStorage.getItem('eingabe')==='text')mode='text'}catch{}
-  E={mode,text:mode==='text'?toText(rows):'',cat:s?s.cat:'',id:s?id:null,pos:s?s.pos:null,title:s?s.title:'',rows,on:0,at:s?rows[0].n.length:0,dirty:false};
+  E={mode:'text',text:toText(rows),cat:s?s.cat:'',id:s?id:null,pos:s?s.pos:null,title:s?s.title:'',rows,on:0,at:s?rows[0].n.length:0,dirty:false};
   show();
 }
 function show(){
   $('edh').textContent=E.id?'Lied ändern':'Neues Lied';
   $('title').value=E.title;$('del').hidden=!E.id;
   $('ed').classList.remove('typing');
-  E.mode??='keys';E.text??='';catOptions();modeUi();if(!$('ed').open)$('ed').showModal();
-  document.activeElement?.blur();$('body').scrollTop=0;
+  $('edplay').innerHTML=playBtn(edKey(),'Lied');
+  catOptions();modeUi();openQuiet($('ed'));$('body').scrollTop=0;paintPlay();
 }
 function notesHtml(i){
   const r=E.rows[i],on=i===E.on,c='<span class="cur"></span>';
@@ -228,7 +234,7 @@ $('keys').addEventListener('click',e=>{
   }else r.n.splice(E.at++,0,k);
   mark();see();
 });
-const shut=()=>{E=null;$('ed').close()};
+const shut=()=>{if(E.dirty||!E.id)player.stop();E=null;$('ed').close()};
 async function leave(){if(!E.dirty||await ask('Änderungen verwerfen?','Das Lied wurde noch nicht gespeichert.','Verwerfen'))shut()}
 $('close').onclick=leave;
 $('ed').addEventListener('cancel',e=>{e.preventDefault();leave()});
@@ -246,11 +252,57 @@ $('save').onclick=async()=>{
 };
 $('del').onclick=async()=>{
   if(!await ask('Lied löschen?',`„${E.title}“ wird endgültig aus der Mappe entfernt.`,'Löschen'))return;
-  try{await api.del('songs/'+E.id);shut();toast('Gelöscht')}catch{toast('Das Lied konnte nicht gelöscht werden.')}
+  try{await api.del('songs/'+E.id);player.stop();shut();toast('Gelöscht')}catch{toast('Das Lied konnte nicht gelöscht werden.')}
 };
 $('add').onclick=()=>edit();
 
+/* ---------- Abspielen ---------- */
+const edKey=()=>E.id||'neu';
+const edRows=()=>(E.mode==='text'?parse(E.text):E.rows).map(r=>({n:r.n.join(' ')}));
+function play(key,rows){
+  const plan=schedule(rows);
+  if(!plan.total)return toast('Hier gibt es noch keine Zahlen zum Abspielen.');
+  player.toggle(key,plan).catch(()=>toast('Der Ton konnte nicht gestartet werden. Bitte noch einmal tippen.'));
+}
+$('edplay').addEventListener('click',()=>{document.activeElement?.blur();play(edKey(),edRows())});
+/* Wer beim Abspielen etwas ändert, hört sonst noch die alte Fassung */
+for(const [id,ev] of [['ta','input'],['keys','click'],['rows','click']])$(id).addEventListener(ev,e=>{
+  if(E&&(ev==='input'||e.target.closest('[data-k],[data-rm]'))&&player.state().key===edKey())player.stop();
+});
+/* Knöpfe, Kreise und die gerade klingende Zahl nachführen */
+let lastNow=null;
+function paintPlay(){
+  const s=player.state();
+  for(const b of document.querySelectorAll('[data-play]')){
+    const mine=b.dataset.play===s.key,on=mine&&s.playing;
+    if(b.classList.contains('on')!==on||!b.dataset.set){
+      b.dataset.set=1;b.classList.toggle('on',on);
+      b.querySelector('use').setAttribute('href',on?'#pause':'#play');
+      b.setAttribute('aria-label',b.dataset.title+(on?' anhalten':' abspielen'));
+    }
+    b.classList.toggle('part',mine);
+    b.querySelector('.p').style.strokeDashoffset=mine?1-s.progress:1;
+  }
+  const at=E&&$('ed').open&&s.key===edKey()&&s.index>=0
+    ?document.querySelectorAll(E.mode==='text'?'#prev text[text-anchor=middle]':'#rows .n:not(.sep)')[s.index]:null;
+  for(const n of document.querySelectorAll('.now'))if(n!==at)n.classList.remove('now');
+  if(at&&!at.classList.contains('now')){
+    at.classList.add('now');
+    // nur mitscrollen, wenn eine neue Zeile beginnt
+    const y=E.mode==='text'?at.getAttribute('y'):at.closest('.row').dataset.i;
+    if(y!==lastNow){lastNow=y;at.scrollIntoView({block:'nearest'})}
+  }
+  if(!at)lastNow=null;
+}
+player.onChange(paintPlay);
+
 /* ---------- Kleine Helfer ---------- */
+/* Fenster öffnen, ohne dass ein Textfeld den Fokus bekommt und die Tastatur aufgeht */
+function openQuiet(d){
+  if(d.open)return;
+  const c=[...d.children];
+  c.forEach(e=>e.inert=true);d.showModal();c.forEach(e=>e.inert=false);
+}
 function ask(h,p,y){
   $('askh').textContent=h;$('askp').textContent=p;$('yes').textContent=y;$('yes').className='btn red';$('ask').returnValue='';$('ask').showModal();
   return new Promise(r=>{$('yes').onclick=()=>$('ask').close('ja');$('no').onclick=()=>$('ask').close('');$('ask').onclose=()=>r($('ask').returnValue==='ja')});

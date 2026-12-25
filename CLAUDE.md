@@ -10,8 +10,12 @@
 
 - `web/core.js`: Schreibweise der Töne, Umwandeln von Text, Layout der A4-Blätter in mm. Ohne Zugriff auf die Seite, läuft auch in Node. Vorschau und PDF zeichnen dieselben Anweisungen (`ops`), deshalb nie nur eines von beiden ändern.
 - `web/app.js`: Bedienung. `web/api.js`: Verbindung zum Server und Speichern von PDF. `web/theme.js`: Dunkelmodus vor dem ersten Zeichnen.
+- `web/player.js`: Klang (Web Audio; eigene Aufnahmen aus `data/klaenge`, sonst erzeugt)  und Ablauf, höchstens ein Lied gleichzeitig. Den Zeitplan rechnet `Core.schedule`. `paintPlay` in `web/app.js` führt Knöpfe, Fortschrittskreis und die klingende Zahl nach.
+- Fenster mit Feldern über `openQuiet` öffnen, sonst springt am iPhone die Tastatur auf. Das Bearbeiten beginnt immer im Reiter „Text“.
 - `server/`: Node ohne Abhängigkeiten. Gespeichert wird nur über `Store.change` (nacheinander, erst Platte, dann Speicher). `start.json` sind die Lieder für den allerersten Start.
 - Töne werden als `5,` (tief), `1` (Mitte), `1'` (hoch), `|` (Gruppe) und `-` (klingen lassen) gespeichert. Im Textfeld stehen dafür die Zeichen U+0323 und U+0307.
+- Die Trommel hat 15 Zungen: tief 3 bis 7, Mitte 1 bis 7, hoch 1 bis 3 (E3 bis E5). Das Tastenfeld bietet nur diese an, andere Töne in vorhandenen Liedern bleiben gültig.
+- Keine Aufnahmen von Sonodrum oder anderen ins Repository oder Image legen.
 - `web/fonts/lied-*.ttf` sind Nunito mit zusätzlichen Ziffern samt Punkt (Ligatur mit U+0307 und U+0323). Nicht durch das normale Nunito ersetzen, sonst verrutschen die Punkte im Textfeld.
 - Neue Lieder kommen ans Ende ihrer Kategorie, damit schon gedruckte Blätter gültig bleiben. Jede Kategorie beginnt auf einem neuen Blatt und hat ein Deckblatt nur mit ihrem Namen.
 - Farben stehen als Variablen oben in `web/styles.css`: Beere (`--acc`) für Hauptaktionen, Apricot (`--tint`) für Kategorien. Schriftgrößen der Oberfläche: 26, 18, 16, 14.

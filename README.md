@@ -2,6 +2,20 @@
 
 Liedermappe für die Zungentrommel (C-Dur, 15 Töne): Lieder als Zahlen eingeben, nach Kategorien ordnen, als einheitliche A4-Blätter ansehen und drucken. Fürs iPhone gebaut, läuft auf dem eigenen Server und braucht kein Konto.
 
+## Abspielen
+
+Jedes Lied lässt sich in der Liste und beim Bearbeiten anhören. Die Zahlen enthalten keine Notenlängen, deshalb gilt: Jede Zahl ist ein Schlag, `–` hält den Ton einen Schlag länger, `|` zählt nicht, und nach jeder Zeile folgt eine kurze Atempause.
+
+### Klang der eigenen Trommel
+
+Ohne weitere Dateien erzeugt die App einen Klang, der einer Zungentrommel ähnelt. Mit eigenen Aufnahmen klingt die Vorschau wie das echte Instrument: jede Zunge einzeln anschlagen, ausklingen lassen und als Datei in `data/klaenge` ablegen. Die Dateien heißen wie der Ton, als `m4a`, `mp3`, `wav` oder `ogg`:
+
+| Zahl | tief 3 4 5 6 7 | Mitte 1 2 3 4 5 6 7 | hoch 1 2 3 |
+| --- | --- | --- | --- |
+| Datei | `e3 f3 g3 a3 h3` | `c4 d4 e4 f4 g4 a4 h4` | `c5 d5 e5` |
+
+Es müssen nicht alle sein. Fehlende Töne werden aus der nächstgelegenen Aufnahme umgestimmt. Danach die App neu laden. Fremde Aufnahmen gehören nicht ins Repository.
+
 ## Installation mit Portainer
 
 1. Weil das Image auf GitHub zuerst privat ist, braucht Portainer Zugriff auf `ghcr.io`. Ist dort unter **Registries** schon ein Token mit dem Recht `read:packages` hinterlegt, reicht das.
@@ -30,6 +44,7 @@ Jeder Push auf `main` testet die App und baut danach `ghcr.io/lucaskoehler/drumd
 data/
   mappe.json           Lieder, Kategorien und Aussehen
   mappe.vorher.json    der Stand vor der letzten Änderung
+  klaenge/             eigene Aufnahmen der Trommel (optional)
 ```
 
 Den Ordner einfach mitsichern. Ist `mappe.json` einmal beschädigt, nimmt der Server den vorigen Stand und hebt die defekte Datei auf. Sollen die Dateien einem bestimmten Benutzer auf dem Host gehören, in der `compose.yaml` zusätzlich `PUID` und `PGID` setzen.
