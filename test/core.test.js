@@ -6,7 +6,7 @@ const C = require('../web/core.js');
 const starter = require('../server/start.json');
 
 const plain = rows => rows.map(r => ({ n: r.n.join(' '), t: r.t }));
-const song = (id, lines, cat = '', pos = 1) => ({ id, title: id, cat, pos, rows: Array.from({ length: lines }, () => ({ n: '1 2 3', t: 'la' })) });
+const song = (id, lines, cat = '', pos = 1) => ({ id, title: id, cats: cat ? { [cat]: pos } : {}, pos, rows: Array.from({ length: lines }, () => ({ n: '1 2 3', t: 'la' })) });
 const { UP, DN } = C;
 
 test('Eingefügter Text aus dem Chat wird umgewandelt', () => {
@@ -72,7 +72,7 @@ test('Ein neues Lied verändert die vorhandenen Seiten nicht', () => {
 });
 
 test('Nichts läuft über den Rand, auch bei langen Liedern und großer Schrift', () => {
-  const long = { id: 'lang', title: 'Ein sehr langer Titel '.repeat(6), cat: 'k', pos: 2, rows: Array.from({ length: 60 }, () => ({ n: Array(50).fill("5'").join(' '), t: 'Wort '.repeat(60) })) };
+  const long = { id: 'lang', title: 'Ein sehr langer Titel '.repeat(6), cats: { k: 2 }, pos: 2, rows: Array.from({ length: 60 }, () => ({ n: Array(50).fill("5'").join(' '), t: 'Wort '.repeat(60) })) };
   for (const [size] of C.SIZES) {
     const pages = C.paginate([song('kurz', 4, 'k'), long], [{ id: 'k', name: 'Weihnachtslieder und Winterlieder', pos: 1 }], { ...C.LOOK, size });
     assert.ok(pages.length > 3);
@@ -195,4 +195,15 @@ test('Deckblatt: Farbleiste nur bei Kategorien im Kindermodus, mittig unter dem 
     assert.ok(big[0].x - big[0].r >= C.L && big[7].x + big[7].r <= C.R);
     assert.ok(big[0].y - big[0].r > plain.at(-1).y + 5 && Math.max(...ops.map(o => o.y)) < 297 - 15);
   }
+});
+
+test('Ein Lied in mehreren Kategorien steht auf den Blättern jeder Kategorie, neu am Ende', () => {
+  const cats = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', kids: true }];
+  const songs = [{ ...song('alt', 2, 'a', 1), cats: { a: 1, b: 9 } }, song('b1', 2, 'b', 2), song('b2', 2, 'b', 3), song('ohne', 2)];
+  assert.deepEqual(C.groups(songs, cats).map(g => g.songs.map(s => s.id)), [['alt'], ['b1', 'b2', 'alt'], ['ohne']]);
+  const pages = C.paginate(songs, cats, C.LOOK).filter(p => p.songs.some(s => s.id === 'alt'));
+  assert.deepEqual(pages.map(p => p.name), ['A, Seite 1', 'B, Seite 1']);
+  assert.deepEqual(pages.map(p => p.ops.some(o => o.k === 'c' && o.r > 2)), [false, true], 'Kindermodus nur auf den Blättern dieser Kategorie');
+  const vorher = C.paginate(songs.slice(1), cats, C.LOOK).find(p => p.name === 'B, Seite 1').songs;
+  assert.deepEqual(pages[1].songs.slice(0, 2), vorher, 'gedruckte Lieder bleiben an ihrem Platz');
 });

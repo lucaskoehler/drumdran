@@ -209,7 +209,7 @@ test('Kindermodus über die Kategorie gilt für alle Lieder darin', async t => {
   await page.locator('.li', { hasText: 'Bruder Jakob' }).locator('.go').click();
   assert.ok(await page.isChecked('#kids') && await page.isDisabled('#kids'));
   assert.match(await page.textContent('#kidsh'), /Über die Kategorie/);
-  await page.selectOption('#cat', '');
+  await page.locator('#cats .chip', { hasText: 'Kinderlieder' }).click();
   assert.equal(await page.isChecked('#kids'), false, 'ohne die Kategorie wieder aus');
   await page.click('#close'); await page.click('#yes');
 });
@@ -250,4 +250,25 @@ test('Zeile unter den Blättern bleibt einzeilig, auch bei langem Kategorienamen
   assert.equal((await page.locator('.cap .btn').allTextContents()).join('').trim(), '', 'nur das Druckersymbol');
   assert.match(await page.locator('.cap .btn').first().getAttribute('aria-label'), /drucken$/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+});
+
+test('Lied in mehreren Kategorien: steht in beiden, Symbol führt zum richtigen Blatt', async t => {
+  const page = await open(t);
+  const card = n => page.locator('.card', { has: page.locator('h2', { hasText: n }) });
+  await card('Ohne Kategorie').locator('[data-edit]', { hasText: 'Ode an die Freude' }).click();
+  await page.locator('#cats .chip', { hasText: 'Kinderlieder' }).click();
+  await page.locator('#cats .chip', { hasText: 'Weihnachtslieder' }).click();
+  assert.equal(await page.locator('#cats [aria-pressed=true]').count(), 2);
+  await page.click('#save'); await page.locator('#ed').waitFor({ state: 'hidden' });
+  for (const n of ['Kinderlieder', 'Weihnachtslieder']) assert.equal(await card(n).locator('.li b').last().textContent(), 'Ode an die Freude', 'am Ende von ' + n);
+  assert.equal(await card('Ohne Kategorie').locator('b', { hasText: 'Ode' }).count(), 0);
+  await card('Weihnachtslieder').locator('.li', { hasText: 'Ode' }).locator('[data-go]').click();
+  assert.equal(await page.locator('.page [data-id]', { hasNot: page.locator('x') }).evaluateAll(l => l.filter(e => /^Ode/.test(e.getAttribute('aria-label'))).length), 2, 'zweimal auf den Blättern');
+  const top = await page.evaluate(() => [...document.querySelectorAll('.page [data-id]')].filter(e => /^Ode/.test(e.getAttribute('aria-label'))).map(e => e.getBoundingClientRect().top));
+  assert.ok(top[0] < 0 && top[1] > 0 && top[1] < 760, 'das Blatt der Weihnachtslieder ist zu sehen');
+  await page.click('[data-v=list]');
+  await card('Weihnachtslieder').locator('[data-cat]').click();
+  await page.locator('.chk', { hasText: 'Ode' }).click(); await page.click('#cok'); await page.locator('#cd').waitFor({ state: 'hidden' });
+  assert.equal(await card('Weihnachtslieder').locator('b', { hasText: 'Ode' }).count(), 0);
+  assert.equal(await card('Kinderlieder').locator('b', { hasText: 'Ode' }).count(), 1, 'in der anderen Kategorie bleibt es');
 });

@@ -1,7 +1,7 @@
 'use strict';
 /* Oberfläche: Liste, Blätter, Eingabe, Kategorien, Aussehen. Rechnen und Layout stehen in core.js. */
 {
-const {sticker,kidInk,NO_STICKER,L,R,UP,DN,LOOK,SIZES,NOTE,esc,toks,goodLook,groups,paginate,preview,svgOp,out,parse,convert,toText,syllables,countNotes,language,newId}=Core;
+const {inCat,sticker,kidInk,NO_STICKER,L,R,UP,DN,LOOK,SIZES,NOTE,esc,toks,goodLook,groups,paginate,preview,svgOp,out,parse,convert,toText,syllables,countNotes,language,newId}=Core;
 const {api,savePdf}=Drum;
 const $=i=>document.getElementById(i);
 const icon=n=>`<svg class="i"><use href="#${n}"/></svg>`;
@@ -11,10 +11,10 @@ let look={...LOOK};
 let songs=[],cats=[],pages=[],view='list',E=null;
 function listHtml(){
   if(!songs.length&&!cats.length)return '';
-  return groups(songs,cats).map(({cat,songs:l})=>`<section class="card">${cats.length?`<div class="gh${cat?'':' rest'}">${icon(cat?'dir':'music')}<h2>${esc(cat?cat.name:'Ohne Kategorie')}</h2>${cat?`<button class="btn ghost" data-cat="${esc(cat.id)}" aria-label="Kategorie ${esc(cat.name)} bearbeiten">${icon('pencil')}</button>`:''}</div>`:''}<div class="list">${l.map(s=>`<div class="li"><button class="go" data-edit="${esc(s.id)}"><b>${esc(s.title)}</b><small>${toks((s.rows.find(r=>toks(r.n).length)||{}).n).map(t=>/[1-7]/.test(t)?`<i class="${noteCls(t).slice(2)}">${t[0]}</i>`:noteTxt(t)).join(' ')}</small></button><button class="btn ghost" data-go="${esc(s.id)}" aria-label="${esc(s.title)} im Blatt zeigen">${icon('file')}</button></div>`).join('')||'<p class="none">Noch keine Lieder in dieser Kategorie.</p>'}</div></section>`).join('')
+  return groups(songs,cats).map(({cat,songs:l})=>`<section class="card" data-in="${esc(cat?cat.id:'')}">${cats.length?`<div class="gh${cat?'':' rest'}">${icon(cat?'dir':'music')}<h2>${esc(cat?cat.name:'Ohne Kategorie')}</h2>${cat?`<button class="btn ghost" data-cat="${esc(cat.id)}" aria-label="Kategorie ${esc(cat.name)} bearbeiten">${icon('pencil')}</button>`:''}</div>`:''}<div class="list">${l.map(s=>`<div class="li"><button class="go" data-edit="${esc(s.id)}"><b>${esc(s.title)}</b><small>${toks((s.rows.find(r=>toks(r.n).length)||{}).n).map(t=>/[1-7]/.test(t)?`<i class="${noteCls(t).slice(2)}">${t[0]}</i>`:noteTxt(t)).join(' ')}</small></button><button class="btn ghost" data-go="${esc(s.id)}" aria-label="${esc(s.title)} im Blatt zeigen">${icon('file')}</button></div>`).join('')||'<p class="none">Noch keine Lieder in dieser Kategorie.</p>'}</div></section>`).join('')
     +`<button class="btn newcat" data-newcat>${icon('folder')}Neue Kategorie</button>`;
 }
-const sheetsHtml=()=>pages.map((p,i)=>`<section class="card page"><svg viewBox="0 0 210 297" font-family="Lied,Helvetica,Arial,sans-serif">${p.cover?`<g class="song" role="button" tabindex="0" data-cat="${esc(p.cover.id)}" aria-label="Kategorie ${esc(p.cover.name)} bearbeiten"><rect width="210" height="297"/></g>`:''}${p.songs.map(s=>`<g class="song" role="button" tabindex="0" data-id="${esc(s.id)}" aria-label="${esc(s.title)} ändern"><rect x="${L-5}" y="${s.y-3}" width="${R-L+10}" height="${s.h+4}" rx="4"/></g>`).join('')}<g pointer-events="none">${p.ops.map(svgOp).join('')}</g></svg><div class="cap"><span>${esc(p.name)}</span><button class="btn ghost" data-page="${i}" aria-label="${esc(p.name)} drucken" title="Seite drucken">${icon('printer')}</button></div></section>`).join('');
+const sheetsHtml=()=>pages.map((p,i)=>`<section class="card page" data-in="${esc(p.cover?p.cover.id:p.cat)}"><svg viewBox="0 0 210 297" font-family="Lied,Helvetica,Arial,sans-serif">${p.cover?`<g class="song" role="button" tabindex="0" data-cat="${esc(p.cover.id)}" aria-label="Kategorie ${esc(p.cover.name)} bearbeiten"><rect width="210" height="297"/></g>`:''}${p.songs.map(s=>`<g class="song" role="button" tabindex="0" data-id="${esc(s.id)}" aria-label="${esc(s.title)} ändern"><rect x="${L-5}" y="${s.y-3}" width="${R-L+10}" height="${s.h+4}" rx="4"/></g>`).join('')}<g pointer-events="none">${p.ops.map(svgOp).join('')}</g></svg><div class="cap"><span>${esc(p.name)}</span><button class="btn ghost" data-page="${i}" aria-label="${esc(p.name)} drucken" title="Seite drucken">${icon('printer')}</button></div></section>`).join('');
 function tint(){for(const k of['hi','mid','lo'])document.documentElement.style.setProperty('--'+k,look[k]==='#0a0a0a'?'currentColor':`light-dark(${look[k]},color-mix(in oklab,${look[k]},white 45%))`)}
 function applyMode(){document.documentElement.dataset.mode=look.mode;try{localStorage.setItem('modus',look.mode)}catch{}}
 try{if(localStorage.getItem('modus')==='dark')look.mode='dark'}catch{}
@@ -26,8 +26,10 @@ function draw(){
   document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   $('pages').innerHTML=(view==='list'?listHtml():sheetsHtml())||`<div class="empty">${icon('music')}<p>Die Mappe ist noch leer. Lege mit „Neues Lied“ los.</p></div>`;
 }
-function reveal(id){
-  const el=[...$('pages').querySelectorAll('[data-id],[data-go]')].find(e=>(e.dataset.id||e.dataset.go)===id);
+/* Steht ein Lied mehrfach da, gilt die Stelle in der genannten Kategorie */
+function reveal(id,cat){
+  const all=[...$('pages').querySelectorAll('[data-id],[data-go]')].filter(e=>(e.dataset.id||e.dataset.go)===id);
+  const el=all.find(e=>e.closest('[data-in]').dataset.in===cat)||all[0];
   if(el)scrollTo(0,el.getBoundingClientRect().top+scrollY-130);
 }
 document.querySelector('header .seg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&ready&&b.dataset.v!==view){view=b.dataset.v;draw();scrollTo(0,0)}});
@@ -36,7 +38,7 @@ $('pages').addEventListener('click',e=>{
   let d;
   if(d=q('page'))print([+d.page]);
   else if(d=q('edit'))edit(d.edit);
-  else if(d=q('go')){view='sheets';draw();reveal(d.go)}
+  else if(d=q('go')){const k=q('in').in;view='sheets';draw();reveal(d.go,k)}
   else if(d=q('cat'))catDialog(cats.find(c=>c.id===d.cat));
   else if(q('newcat'))catDialog(null);
   else if(d=q('id'))edit(d.id);
@@ -121,28 +123,36 @@ for(const [i,m] of [['dotup',UP],['dotdn',DN]]){$(i).addEventListener('mousedown
 
 /* ---------- Kategorien ---------- */
 function catOptions(){
-  $('cat').innerHTML='<option value="">Ohne Kategorie</option>'+cats.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'<option value="+">Neue Kategorie …</option>';
-  $('cat').value=cats.some(c=>c.id===E.cat)?E.cat:'';
+  $('cats').innerHTML=cats.map(c=>`<button class="chip" data-c="${esc(c.id)}">${icon('check')}<span>${esc(c.name)}</span></button>`).join('')+`<button class="chip new" data-c="+">${icon('plus')}<span>Neue Kategorie</span></button>`;
+  catMarks();
+}
+function catMarks(){
+  for(const b of $('cats').querySelectorAll('[data-c]:not(.new)'))b.setAttribute('aria-pressed',inCat(E,b.dataset.c));
   kidsUi();
 }
-/* Kindermodus: am Lied selbst oder über die Kategorie. Über die Kategorie ist der Schalter hier fest an. */
-const catKids=()=>!!cats.find(c=>c.id===E.cat)?.kids;
-const kidsOn=()=>E.kids||catKids();
+/* Neu in einer Kategorie heißt ans Ende. Aus und wieder an behält den alten Platz. */
+const setCat=(id,on)=>{if(on)E.cats[id]=E.was[id]??Date.now();else delete E.cats[id];E.dirty=true};
+$('cats').addEventListener('click',async e=>{
+  const k=e.target.closest('[data-c]')?.dataset.c;if(!k)return;
+  if(k!=='+'){setCat(k,!inCat(E,k));return catMarks()}
+  const id=await catDialog(null,true);if(!E)return;
+  if(id)setCat(id,true);
+  catOptions();
+});
+/* Kindermodus: am Lied selbst oder über die Kategorie. Haben ihn alle Kategorien des Lieds, ist der Schalter hier fest an. */
+const kidsCats=()=>{const l=cats.filter(c=>inCat(E,c.id)),k=l.filter(c=>c.kids);return{some:k,all:l.length>0&&k.length===l.length}};
+const kidsOn=()=>E.kids||kidsCats().all;
 function kidsUi(){
-  const byCat=catKids();
-  $('kids').checked=kidsOn();$('kids').disabled=byCat;
-  $('kidsh').textContent=byCat?'Über die Kategorie eingeschaltet':'Zahlen in farbigen Kreisen';
+  const {some,all}=kidsCats();
+  $('kids').checked=kidsOn();$('kids').disabled=all;
+  $('kidsh').textContent=all?'Über die Kategorie eingeschaltet':some.length&&!E.kids?`Nur in ${some.map(c=>`„${c.name}“`).join(', ')} an`:'Zahlen in farbigen Kreisen';
   $('ed').classList.toggle('kids',kidsOn());
   if(E.mode==='text')textUi();
 }
 $('kids').addEventListener('change',e=>{E.kids=e.target.checked;E.dirty=true;kidsUi()});
-$('cat').addEventListener('change',async()=>{
-  if($('cat').value==='+'){const id=await catDialog(null,true);if(!E)return;if(id){E.cat=id;E.dirty=true}catOptions()}
-  else{E.cat=$('cat').value;E.dirty=true;kidsUi()}
-});
 function catDialog(c,nameOnly){
   $('cdh').textContent=c?'Kategorie bearbeiten':'Neue Kategorie';$('cname').value=c?c.name:'';$('ckids').checked=!!c?.kids;$('cdel').hidden=!c;
-  $('csongs').innerHTML=nameOnly||!songs.length?'':'<h3>Lieder in dieser Kategorie</h3>'+songs.map(s=>{const o=cats.find(x=>x.id===s.cat);return `<label class="chk"><input type="checkbox" value="${esc(s.id)}"${c&&s.cat===c.id?' checked':''}><span>${esc(s.title)}</span>${o&&o!==c?`<small>${esc(o.name)}</small>`:''}</label>`}).join('');
+  $('csongs').innerHTML=nameOnly||!songs.length?'':'<h3>Lieder in dieser Kategorie</h3>'+songs.map(s=>`<label class="chk"><input type="checkbox" value="${esc(s.id)}"${c&&inCat(s,c.id)?' checked':''}><span>${esc(s.title)}</span></label>`).join('');
   if(c)openQuiet($('cd'));else $('cd').showModal();
   $('cd').scrollTop=0;
   return new Promise(res=>{
@@ -157,15 +167,15 @@ function catDialog(c,nameOnly){
         if(!c||c.name!==name||!!c.kids!==$('ckids').checked)await api.put('cats/'+k,{name,kids:$('ckids').checked,pos:c?c.pos:Date.now()});
         for(const x of $('csongs').querySelectorAll('input')){
           const s=songs.find(s=>s.id===x.value);if(!s)continue;
-          const was=!!c&&s.cat===c.id;
-          if(x.checked!==was)await api.patch('songs/'+s.id,{cat:x.checked?k:''});
+          const was=!!c&&inCat(s,c.id);
+          if(x.checked!==was)await api.patch('songs/'+s.id,{cat:k,pos:x.checked?Date.now():null});
         }
         id=k;$('cd').close();if(ready&&!nameOnly)draw();
       }catch{toast('Die Kategorie konnte nicht vollständig gespeichert werden. Bitte noch einmal versuchen.')}
       $('cok').disabled=false;
     };
     $('cdel').onclick=async()=>{
-      if(!await ask('Kategorie löschen?',`Die Lieder aus „${c.name}“ bleiben erhalten und stehen dann unter „Ohne Kategorie“.`,'Löschen'))return;
+      if(!await ask('Kategorie löschen?',`Die Lieder aus „${c.name}“ bleiben erhalten. Was in keiner anderen Kategorie ist, steht dann unter „Ohne Kategorie“.`,'Löschen'))return;
       try{await api.del('cats/'+c.id);$('cd').close()}catch{toast('Die Kategorie konnte nicht gelöscht werden.')}
     };
   });
@@ -229,7 +239,7 @@ function edit(id){
   const s=songs.find(x=>x.id===id);
   const rows=s?s.rows.map(r=>({n:toks(r.n),t:r.t||''})):[{n:[],t:''}];
   if(!rows.length)rows.push({n:[],t:''});
-  E={mode:'text',text:toText(rows),cat:s?s.cat:'',kids:!!s?.kids,id:s?id:null,pos:s?s.pos:null,title:s?s.title:'',rows,on:0,at:s?rows[0].n.length:0,dirty:false};
+  E={mode:'text',text:toText(rows),cats:{...s?.cats},was:{...s?.cats},kids:!!s?.kids,id:s?id:null,pos:s?s.pos:null,title:s?s.title:'',rows,on:0,at:s?rows[0].n.length:0,dirty:false};
   show();
 }
 function show(){
@@ -282,14 +292,14 @@ $('save').onclick=async()=>{
   if(!rows.some(r=>r.n))return toast('Tippe noch die Zahlen des Lieds ein.');
   const isNew=!E.id,id=E.id||newId('l');
   $('save').disabled=true;
-  try{await api.put('songs/'+id,{title,rows,cat:E.cat||'',kids:!!E.kids,pos:E.pos??Date.now()});shut();
+  try{await api.put('songs/'+id,{title,rows,cats:E.cats,kids:!!E.kids,pos:E.pos??Date.now()});shut();
     toast('Gespeichert');
     if(isNew)setTimeout(()=>reveal(id),300);
   }catch{toast('Das Lied konnte nicht gespeichert werden. Bitte noch einmal versuchen.')}
   $('save').disabled=false;
 };
 $('del').onclick=async()=>{
-  if(!await ask('Lied löschen?',`„${E.title}“ wird endgültig aus der Mappe entfernt.`,'Löschen'))return;
+  if(!await ask('Lied löschen?',`„${E.title}“ wird endgültig aus der Mappe entfernt${cats.filter(c=>inCat(E,c.id)).length>1?', auch aus allen Kategorien':''}.`,'Löschen'))return;
   try{await api.del('songs/'+E.id);shut();toast('Gelöscht')}catch{toast('Das Lied konnte nicht gelöscht werden.')}
 };
 $('add').onclick=()=>edit();

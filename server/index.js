@@ -5,8 +5,8 @@
  *
  *   GET    /health, /api/health    Status für Uptime Kuma
  *   GET    /api/mappe              alles: { songs, cats, look, rev, start }
- *   PUT    /api/songs/:id          Lied anlegen oder ersetzen  { title, rows, cat, kids, pos }
- *   PATCH  /api/songs/:id          nur die Kategorie ändern  { cat }
+ *   PUT    /api/songs/:id          Lied anlegen oder ersetzen  { title, rows, cats: { Kennung: Platz }, kids, pos }
+ *   PATCH  /api/songs/:id          in eine Kategorie aufnehmen  { cat, pos }  oder herausnehmen  { cat, pos: null }
  *   DELETE /api/songs/:id
  *   PUT    /api/cats/:id           Kategorie anlegen oder umbenennen  { name, kids, pos }
  *   DELETE /api/cats/:id           die Lieder bleiben erhalten

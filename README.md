@@ -6,6 +6,10 @@ Liedermappe für die Zungentrommel (C-Dur, 15 Töne): Lieder als Zahlen eingeben
 
 Der Liedtext steht unter den Zahlen, jede Silbe unter ihrem Ton. Die App trennt deutsche und englische Texte selbst. Passen Silben und Zahlen nicht zusammen, bleibt die Zeile am Stück, und beim Bearbeiten erscheint ein Hinweis. Dann hilft man von Hand nach: `dia-mond` trennt ein Wort, `wer_` hält eine Silbe über die nächste Zahl.
 
+## Kategorien
+
+Ein Lied kann in mehreren Kategorien stehen. Auf den Blättern erscheint es dann in jeder davon, neu hinzugefügt immer am Ende. Geändert wird es nur einmal.
+
 ## Neue Lieder mit KI
 
 Das Info-Symbol oben rechts enthält einen fertigen Text für Chatbots. Kopieren, das gewünschte Lied ergänzen und die Antwort unter **Neues Lied** einfügen.
