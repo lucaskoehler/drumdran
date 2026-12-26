@@ -10,6 +10,8 @@ Der Liedtext steht unter den Zahlen, jede Silbe unter ihrem Ton. Die App trennt 
 
 Ein Lied kann in mehreren Kategorien stehen. Auf den Blättern erscheint es dann in jeder davon, neu hinzugefügt immer am Ende. Geändert wird es nur einmal.
 
+Die Reihenfolge der Lieder und Kategorien ändert man in der Liste: am Griff links ziehen. Sie gilt auch für die Blätter.
+
 ## Neue Lieder mit KI
 
 Das Info-Symbol oben rechts enthält einen fertigen Text für Chatbots. Kopieren, das gewünschte Lied ergänzen und die Antwort unter **Neues Lied** einfügen.

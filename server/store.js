@@ -158,6 +158,22 @@ class Store {
       if (at === null) delete s.cats[cat]; else s.cats[cat] = at;
     });
   }
+  // Neue Reihenfolge von Hand: { cats: [Kennungen] } oder { cat, songs: [Kennungen] }, cat '' heißt ohne Kategorie.
+  // Was inzwischen auf einem anderen Gerät dazukam und in der Liste fehlt, bleibt dahinter.
+  setOrder(o) {
+    const ids = isObj(o) ? o.cats ?? o.songs : null;
+    if (!Array.isArray(ids) || ids.length > 5000) bad('Die Reihenfolge ist ungültig.');
+    ids.forEach(checkId);
+    const cat = o.cats || o.cat === '' ? '' : catId(o.cat);
+    return this.change(d => {
+      const known = new Set(d.cats.map(c => c.id));
+      const list = o.cats ? d.cats : d.songs.filter(s => (cat ? Object.hasOwn(s.cats, cat) : !Object.keys(s.cats).some(k => known.has(k))));
+      const old = x => (cat ? x.cats[cat] : x.pos), rank = new Map(ids.map((id, i) => [id, i]));
+      list.map(x => [rank.get(x.id) ?? Infinity, old(x), x])
+        .sort((a, b) => (a[0] === b[0] ? a[1] - b[1] : a[0] - b[0]))
+        .forEach(([, , x], i) => { if (cat) x.cats[cat] = i + 1; else x.pos = i + 1; });
+    });
+  }
   removeSong(id) { checkId(id); return this.change(d => { d.songs = d.songs.filter(s => s.id !== id); }); }
   removeCat(id) {
     checkId(id);

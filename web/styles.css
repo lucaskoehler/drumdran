@@ -35,12 +35,12 @@ header .h{display:flex;align-items:center;justify-content:space-between;margin-b
 .seg button[aria-pressed=true]{background:var(--sel);color:var(--tink);box-shadow:0 1px 3px #0003}
 .card{background:var(--bg);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:16px}
 .card:first-child{margin-top:4px}
-.gh{background:var(--tint);color:var(--tink);display:flex;align-items:center;gap:12px;min-height:44px;padding-left:16px}
+.gh{background:var(--tint);color:var(--tink);display:flex;align-items:center;min-height:44px}.gh>.i{margin:0 12px}
 .gh.rest{background:var(--muted);color:var(--ink)}
 .gh .btn{min-height:44px;align-self:stretch;padding:0 16px;border-radius:0}
 .gh h2{flex:1;min-width:0;padding:8px 0;font-size:18px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}
 .li{display:flex;align-items:stretch}.li+.li{border-top:1px solid var(--line)}
-.li .go{flex:1;border:0;background:none;text-align:left;padding:12px 0 10px 16px;min-height:64px}.li .go:active{background:var(--muted)}
+.li .go{flex:1;border:0;background:none;text-align:left;padding:12px 0 10px;min-height:64px;min-width:0}.li .go:active{background:var(--muted)}
 .li b{display:block;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .li small{display:block;color:var(--soft);font:16px/1.7 Lied,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li i{position:relative;font-style:normal;display:inline-block;min-width:.68em;text-align:center}.li i::before,.li i::after{width:3px;height:3px;margin-left:-1.5px}.li .hi::before{top:3px}.li .lo::after{bottom:2px}
@@ -171,3 +171,11 @@ dialog:focus{outline:none}
 .chip[aria-pressed=false] .i{display:none}
 .chip[aria-pressed=true]{background:var(--tint);border-color:var(--tint);color:var(--tink)}
 .chip.new{border-style:dashed;color:var(--soft)}
+
+/* ---------- Reihenfolge ziehen ---------- */
+.grip{flex:none;display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;align-self:stretch;padding:0;border:0;background:none;color:var(--soft);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.gh .grip{color:inherit}.grip .i{width:18px;height:18px}
+.moving{overflow-anchor:none;cursor:grabbing;-webkit-user-select:none;user-select:none}.moving .grip{cursor:grabbing}
+.moving .li,.moving .card{transition:transform .15s}
+.moving .lifted{position:relative;z-index:1;transition:none;background:var(--bg);box-shadow:0 4px 16px #0004}
+.folded{min-height:200vh}.folded .list,.folded .newcat{display:none}

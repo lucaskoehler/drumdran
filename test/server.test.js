@@ -164,3 +164,15 @@ test('Mehrere Kategorien: aufnehmen, herausnehmen, alte Mappen mit einer Kategor
   await call('PATCH', '/api/songs/a', { cat: 'k', pos: 9 }); await call('DELETE', '/api/cats/m');
   assert.deepEqual(await get(), [{ k: 9 }, {}], 'nur die gelöschte Kategorie fällt weg');
 });
+
+test('Reihenfolge von Hand: Lieder je Kategorie, ohne Kategorie und Kategorien; Unbekanntes bleibt dahinter', async t => {
+  const S = (id, pos, cats = {}) => ({ id, ...lied({ pos, cats }) });
+  const { call } = await run(t, { starter: { songs: [S('a', 1, { k: 1, m: 1 }), S('b', 2, { k: 2, m: 2 }), S('c', 3, { k: 3 }), S('d', 4), S('e', 5)], cats: [{ id: 'k', name: 'K', pos: 1 }, { id: 'm', name: 'M', pos: 2 }] } });
+  let r = (await call('PUT', '/api/order', { cat: 'k', songs: ['c', 'weg', 'a'] })).json;
+  assert.deepEqual(Object.fromEntries(r.songs.map(s => [s.id, s.cats])), { a: { k: 2, m: 1 }, b: { k: 3, m: 2 }, c: { k: 1 }, d: {}, e: {} });
+  r = (await call('PUT', '/api/order', { cat: '', songs: ['e', 'd'] })).json;
+  assert.deepEqual(r.songs.filter(s => !Object.keys(s.cats).length).map(s => s.id), ['e', 'd']);
+  r = (await call('PUT', '/api/order', { cats: ['m', 'k'] })).json;
+  assert.deepEqual(r.cats.map(c => c.id), ['m', 'k']);
+  for (const o of [{}, { cats: 'k' }, { songs: ['a'] }, { cat: 'k', songs: ['../x'] }]) assert.equal((await call('PUT', '/api/order', o)).status, 400);
+});

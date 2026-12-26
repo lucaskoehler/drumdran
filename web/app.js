@@ -9,9 +9,10 @@ const icon=n=>`<svg class="i"><use href="#${n}"/></svg>`;
 /* ---------- Mappe ---------- */
 let look={...LOOK};
 let songs=[],cats=[],pages=[],view='list',E=null;
+const gripHtml=(id,name)=>`<button class="grip" data-grip="${esc(id)}" aria-label="${esc(name)} verschieben" title="Zum Verschieben ziehen">${icon('grip')}</button>`;
 function listHtml(){
   if(!songs.length&&!cats.length)return '';
-  return groups(songs,cats).map(({cat,songs:l})=>`<section class="card" data-in="${esc(cat?cat.id:'')}">${cats.length?`<div class="gh${cat?'':' rest'}">${icon(cat?'dir':'music')}<h2>${esc(cat?cat.name:'Ohne Kategorie')}</h2>${cat?`<button class="btn ghost" data-cat="${esc(cat.id)}" aria-label="Kategorie ${esc(cat.name)} bearbeiten">${icon('pencil')}</button>`:''}</div>`:''}<div class="list">${l.map(s=>`<div class="li"><button class="go" data-edit="${esc(s.id)}"><b>${esc(s.title)}</b><small>${toks((s.rows.find(r=>toks(r.n).length)||{}).n).map(t=>/[1-7]/.test(t)?`<i class="${noteCls(t).slice(2)}">${t[0]}</i>`:noteTxt(t)).join(' ')}</small></button><button class="btn ghost" data-go="${esc(s.id)}" aria-label="${esc(s.title)} im Blatt zeigen">${icon('file')}</button></div>`).join('')||'<p class="none">Noch keine Lieder in dieser Kategorie.</p>'}</div></section>`).join('')
+  return groups(songs,cats).map(({cat,songs:l})=>`<section class="card" data-in="${esc(cat?cat.id:'')}">${cats.length?`<div class="gh${cat?'':' rest'}">${cat?gripHtml(cat.id,'Kategorie '+cat.name):icon('music')}<h2>${esc(cat?cat.name:'Ohne Kategorie')}</h2>${cat?`<button class="btn ghost" data-cat="${esc(cat.id)}" aria-label="Kategorie ${esc(cat.name)} bearbeiten">${icon('pencil')}</button>`:''}</div>`:''}<div class="list">${l.map(s=>`<div class="li">${gripHtml(s.id,s.title)}<button class="go" data-edit="${esc(s.id)}"><b>${esc(s.title)}</b><small>${toks((s.rows.find(r=>toks(r.n).length)||{}).n).map(t=>/[1-7]/.test(t)?`<i class="${noteCls(t).slice(2)}">${t[0]}</i>`:noteTxt(t)).join(' ')}</small></button><button class="btn ghost" data-go="${esc(s.id)}" aria-label="${esc(s.title)} im Blatt zeigen">${icon('file')}</button></div>`).join('')||'<p class="none">Noch keine Lieder in dieser Kategorie.</p>'}</div></section>`).join('')
     +`<button class="btn newcat" data-newcat>${icon('folder')}Neue Kategorie</button>`;
 }
 const sheetsHtml=()=>pages.map((p,i)=>`<section class="card page" data-in="${esc(p.cover?p.cover.id:p.cat)}"><svg viewBox="0 0 210 297" font-family="Lied,Helvetica,Arial,sans-serif">${p.cover?`<g class="song" role="button" tabindex="0" data-cat="${esc(p.cover.id)}" aria-label="Kategorie ${esc(p.cover.name)} bearbeiten"><rect width="210" height="297"/></g>`:''}${p.songs.map(s=>`<g class="song" role="button" tabindex="0" data-id="${esc(s.id)}" aria-label="${esc(s.title)} ändern"><rect x="${L-5}" y="${s.y-3}" width="${R-L+10}" height="${s.h+4}" rx="4"/></g>`).join('')}<g pointer-events="none">${p.ops.map(svgOp).join('')}</g></svg><div class="cap"><span>${esc(p.name)}</span><button class="btn ghost" data-page="${i}" aria-label="${esc(p.name)} drucken" title="Seite drucken">${icon('printer')}</button></div></section>`).join('');
@@ -44,6 +45,86 @@ $('pages').addEventListener('click',e=>{
   else if(d=q('id'))edit(d.id);
 });
 $('pages').addEventListener('keydown',e=>{const g=e.target.closest('.song');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+
+/* ---------- Reihenfolge ---------- */
+/* Gilt sofort in der Ansicht, der Server zieht nach. Die Blätter entstehen aus derselben Reihenfolge. */
+async function setOrder(isCat,cat,ids){
+  const old=[songs,cats],at=new Map(ids.map((id,i)=>[id,i+1]));
+  if(isCat)cats=cats.map(c=>({...c,pos:at.get(c.id)??c.pos})).sort((a,b)=>a.pos-b.pos);
+  else songs=songs.map(s=>!at.has(s.id)?s:cat?{...s,cats:{...s.cats,[cat]:at.get(s.id)}}:{...s,pos:at.get(s.id)}).sort((a,b)=>a.pos-b.pos);
+  draw();
+  try{await api.put('order',isCat?{cats:ids}:{cat,songs:ids})}
+  catch{[songs,cats]=old;if(!drag)draw();toast('Die Reihenfolge konnte nicht gespeichert werden.')}
+}
+/* Was ein Griff bewegt: ein Lied innerhalb seiner Kategorie oder eine ganze Kategorie */
+function gripOf(g){
+  const li=g.closest('.li'),card=g.closest('.card'),el=li||card;
+  const all=li?[...card.querySelectorAll('.li')]:[...$('pages').querySelectorAll('.card')].filter(c=>c.dataset.in);
+  return{isCat:!li,cat:card.dataset.in,el,all,i:all.indexOf(el),ids:all.map(e=>e.querySelector('[data-grip]').dataset.grip)};
+}
+const moved=(ids,from,to)=>{const l=[...ids];l.splice(to,0,...l.splice(from,1));return l};
+let drag=null;
+$('pages').addEventListener('pointerdown',e=>{
+  const g=e.target.closest('[data-grip]');if(!g||drag||e.button)return;
+  g.setPointerCapture(e.pointerId);
+  drag={...gripOf(g),g,id:e.pointerId,y:e.clientY,y0:e.clientY,on:false};
+});
+function lift(){
+  const d=drag,p=$('pages'),top=d.el.getBoundingClientRect().top;
+  d.on=true;p.classList.add('moving');d.el.classList.add('lifted');
+  if(d.isCat){
+    // Kategorien klappen beim Ziehen zu, die gezogene bleibt dabei unter dem Finger
+    p.classList.add('folded');
+    scrollBy(0,d.el.getBoundingClientRect().top-top);
+    const gap=top-d.el.getBoundingClientRect().top;
+    if(gap>0)p.style.paddingTop=gap+'px';
+  }
+  d.box=d.all.map(e=>{const r=e.getBoundingClientRect();return{t:r.top+scrollY,h:r.height}});
+  d.from=d.y0+scrollY;d.to=d.i;
+  d.min=$('pages').previousElementSibling.getBoundingClientRect().bottom;d.max=document.querySelector('.bar').getBoundingClientRect().top;
+  const tick=()=>{
+    if(drag!==d)return;
+    // am Rand weiterscrollen
+    const v=d.y<d.min+50?(d.y-d.min-50)/5:d.y>d.max-50?(d.y-d.max+50)/5:0;
+    if(v){scrollBy(0,Math.max(-14,Math.min(14,v)));place()}
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+function place(){
+  const d=drag,b=d.box,me=b[d.i],last=b.at(-1),size=me.h+(d.isCat?16:0);
+  const dy=Math.max(b[0].t-me.t,Math.min(last.t+last.h-me.t-me.h,d.y+scrollY-d.from)),top=me.t+dy,end=top+me.h;
+  d.el.style.transform=`translateY(${dy}px)`;d.to=d.i;
+  d.all.forEach((el,j)=>{
+    if(j===d.i)return;
+    const mid=b[j].t+b[j].h/2,s=j>d.i&&end>mid?-1:j<d.i&&top<mid?1:0;
+    d.to-=s;el.style.transform=s?`translateY(${s*size}px)`:'';
+  });
+}
+$('pages').addEventListener('pointermove',e=>{
+  if(drag?.id!==e.pointerId)return;
+  drag.y=e.clientY;
+  if(!drag.on&&Math.abs(drag.y-drag.y0)>4)lift();
+  if(drag.on)place();
+});
+function drop(e){
+  const d=drag;if(d?.id!==e.pointerId)return;
+  drag=null;if(!d.on){if(d.late)draw();return}
+  const top=d.el.getBoundingClientRect().top,p=$('pages');
+  p.classList.remove('moving','folded');p.style.paddingTop='';
+  if(e.type==='pointerup'&&d.to!==d.i)setOrder(d.isCat,d.cat,moved(d.ids,d.i,d.to));else draw();
+  if(d.isCat)scrollBy(0,gripFor(d.isCat,d.cat,d.ids[d.i]).closest('.card').getBoundingClientRect().top-top);
+}
+$('pages').addEventListener('pointerup',drop);
+$('pages').addEventListener('pointercancel',drop);
+const gripFor=(isCat,cat,id)=>[...$('pages').querySelectorAll('[data-grip]')].find(g=>g.dataset.grip===id&&!g.closest('.li')===isCat&&g.closest('.card').dataset.in===cat);
+/* Mit der Tastatur: Pfeiltasten auf dem Griff */
+$('pages').addEventListener('keydown',e=>{
+  const g=e.target.closest('[data-grip]'),s={ArrowUp:-1,ArrowDown:1}[e.key];if(!g||!s||drag)return;
+  e.preventDefault();
+  const o=gripOf(g),to=o.i+s;if(to<0||to>=o.ids.length)return;
+  setOrder(o.isCat,o.cat,moved(o.ids,o.i,to));gripFor(o.isCat,o.cat,o.ids[o.i])?.focus();
+});
 
 /* ---------- PDF ---------- */
 let ttf=null;
@@ -322,7 +403,7 @@ let ready=false;
 api.onData(d=>{
   songs=d.songs;cats=d.cats;
   if(!$('look').open)look=goodLook(d.look);
-  ready=true;$('add').disabled=false;draw();
+  ready=true;$('add').disabled=false;if(drag)drag.late=true;else draw();
   if(E&&$('ed').open&&!$('cd').open)catOptions();
 });
 async function start(){
