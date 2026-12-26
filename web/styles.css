@@ -35,11 +35,10 @@ header .h{display:flex;align-items:center;justify-content:space-between;margin-b
 .seg button[aria-pressed=true]{background:var(--sel);color:var(--tink);box-shadow:0 1px 3px #0003}
 .card{background:var(--bg);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:16px}
 .card:first-child{margin-top:4px}
-.gh{background:var(--tint);color:var(--tink);display:flex;align-items:center;gap:12px;min-height:60px;padding-left:16px}
+.gh{background:var(--tint);color:var(--tink);display:flex;align-items:center;gap:12px;min-height:44px;padding-left:16px}
 .gh.rest{background:var(--muted);color:var(--ink)}
-.gh div{flex:1;padding:9px 0}.gh small{display:block;font-size:14px;line-height:1.3}
-.gh .btn{min-height:60px;padding:0 16px;border-radius:0}
-.gh h2{font-size:18px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}
+.gh .btn{min-height:44px;align-self:stretch;padding:0 16px;border-radius:0}
+.gh h2{flex:1;min-width:0;padding:8px 0;font-size:18px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}
 .li{display:flex;align-items:stretch}.li+.li{border-top:1px solid var(--line)}
 .li .go{flex:1;border:0;background:none;text-align:left;padding:12px 0 10px 16px;min-height:64px}.li .go:active{background:var(--muted)}
 .li b{display:block;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
@@ -53,7 +52,7 @@ main{padding:0 16px 120px}.page>svg{scroll-margin-top:120px}
 .page>svg{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
 .song{cursor:pointer}.song rect{fill:transparent}.song:focus-visible rect{fill:#0000000d}@media(hover:hover){.song:hover rect{fill:#0000000a}}.song:focus-visible{outline:none}
 .cap{display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:16px;padding-left:4px}
-.cap .btn{font-size:16px}
+.cap span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cap .btn{flex:none;width:44px;padding:0}
 .empty{text-align:center;padding:64px 20px;color:var(--soft)}
 .empty .i{width:36px;height:36px;margin-bottom:12px}
 .bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px max(12px,env(safe-area-inset-bottom))}
