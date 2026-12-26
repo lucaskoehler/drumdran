@@ -34,7 +34,8 @@ const pdf = async (page, sel) => {
 
 test('Startet mit der Liste, jede Kategorie in einer Karte, hell und ohne Querscrollen', async t => {
   const page = await open(t, { viewport: { width: 360, height: 700 }, colorScheme: 'dark' });
-  assert.deepEqual(await page.locator('.gh h2').allTextContents(), ['Kinderlieder', 'Weihnachtslieder', 'Ohne Kategorie']);
+  assert.deepEqual(await page.locator('.gh').allTextContents(), ['Kinderlieder', 'Weihnachtslieder', 'Ohne Kategorie']);
+  assert.deepEqual(await page.locator('.gh').evaluateAll(l => l.map(e => e.offsetHeight)), [44, 44, 44], 'schmale Kategorien, noch gut zu tippen');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(246, 241, 243)');
   assert.ok(await page.evaluate(() => document.fonts.check('800 16px Lied')), 'Liedschrift geladen');
