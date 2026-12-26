@@ -1,7 +1,7 @@
 'use strict';
 /* Oberfläche: Liste, Blätter, Eingabe, Kategorien, Aussehen. Rechnen und Layout stehen in core.js. */
 {
-const {inCat,sticker,kidInk,NO_STICKER,L,R,UP,DN,LOOK,SIZES,NOTE,esc,toks,goodLook,groups,paginate,preview,svgOp,out,parse,convert,toText,syllables,countNotes,language,newId}=Core;
+const {REST,inCat,sticker,kidInk,NO_STICKER,L,R,UP,DN,LOOK,SIZES,NOTE,esc,toks,goodLook,groups,paginate,preview,svgOp,out,parse,convert,toText,syllables,countNotes,language,newId}=Core;
 const {api,savePdf}=Drum;
 const $=i=>document.getElementById(i);
 const icon=n=>`<svg class="i"><use href="#${n}"/></svg>`;
@@ -12,10 +12,10 @@ let songs=[],cats=[],pages=[],view='list',E=null;
 const gripHtml=(id,name)=>`<button class="grip" data-grip="${esc(id)}" aria-label="${esc(name)} verschieben" title="Zum Verschieben ziehen">${icon('grip')}</button>`;
 function listHtml(){
   if(!songs.length&&!cats.length)return '';
-  return groups(songs,cats).map(({cat,songs:l})=>`<section class="card" data-in="${esc(cat?cat.id:'')}">${cats.length?`<div class="gh${cat?'':' rest'}">${cat?gripHtml(cat.id,'Kategorie '+cat.name):icon('music')}<h2>${esc(cat?cat.name:'Ohne Kategorie')}</h2>${cat?`<button class="btn ghost" data-cat="${esc(cat.id)}" aria-label="Kategorie ${esc(cat.name)} bearbeiten">${icon('pencil')}</button>`:''}</div>`:''}<div class="list">${l.map(s=>`<div class="li">${gripHtml(s.id,s.title)}<button class="go" data-edit="${esc(s.id)}"><b>${esc(s.title)}</b><small>${toks((s.rows.find(r=>toks(r.n).length)||{}).n).map(t=>/[1-7]/.test(t)?`<i class="${noteCls(t).slice(2)}">${t[0]}</i>`:noteTxt(t)).join(' ')}</small></button><button class="btn ghost" data-go="${esc(s.id)}" aria-label="${esc(s.title)} im Blatt zeigen">${icon('file')}</button></div>`).join('')||'<p class="none">Noch keine Lieder in dieser Kategorie.</p>'}</div></section>`).join('')
+  return groups(songs,cats).map(({cat,songs:l})=>`<section class="card" data-in="${esc(cat?cat.id:'')}">${cats.length?`<div class="gh${cat?'':' rest'}">${cat?gripHtml(cat.id,'Kategorie '+cat.name):icon('music')}<h2>${esc(cat?cat.name:REST)}</h2>${cat?`<button class="btn ghost" data-cat="${esc(cat.id)}" aria-label="Kategorie ${esc(cat.name)} bearbeiten">${icon('pencil')}</button>`:''}</div>`:''}<div class="list">${l.map(s=>`<div class="li">${gripHtml(s.id,s.title)}<button class="go" data-edit="${esc(s.id)}"><b>${esc(s.title)}</b><small>${toks((s.rows.find(r=>toks(r.n).length)||{}).n).map(t=>/[1-7]/.test(t)?`<i class="${noteCls(t).slice(2)}">${t[0]}</i>`:noteTxt(t)).join(' ')}</small></button><button class="btn ghost" data-go="${esc(s.id)}" aria-label="${esc(s.title)} im Blatt zeigen">${icon('file')}</button></div>`).join('')||'<p class="none">Noch keine Lieder in dieser Kategorie.</p>'}</div></section>`).join('')
     +`<button class="btn newcat" data-newcat>${icon('folder')}Neue Kategorie</button>`;
 }
-const sheetsHtml=()=>pages.map((p,i)=>`<section class="card page" data-in="${esc(p.cover?p.cover.id:p.cat)}"><svg viewBox="0 0 210 297" font-family="Lied,Helvetica,Arial,sans-serif">${p.cover?`<g class="song" role="button" tabindex="0" data-cat="${esc(p.cover.id)}" aria-label="Kategorie ${esc(p.cover.name)} bearbeiten"><rect width="210" height="297"/></g>`:''}${p.songs.map(s=>`<g class="song" role="button" tabindex="0" data-id="${esc(s.id)}" aria-label="${esc(s.title)} ändern"><rect x="${L-5}" y="${s.y-3}" width="${R-L+10}" height="${s.h+4}" rx="4"/></g>`).join('')}<g pointer-events="none">${p.ops.map(svgOp).join('')}</g></svg><div class="cap"><span>${esc(p.name)}</span><button class="btn ghost" data-page="${i}" aria-label="${esc(p.name)} drucken" title="Seite drucken">${icon('printer')}</button></div></section>`).join('');
+const sheetsHtml=()=>pages.map((p,i)=>`<section class="card page" data-in="${esc(p.cover?p.cover.id:p.cat)}"><svg viewBox="0 0 210 297" font-family="Lied,Helvetica,Arial,sans-serif">${p.cover?.id?`<g class="song" role="button" tabindex="0" data-cat="${esc(p.cover.id)}" aria-label="Kategorie ${esc(p.cover.name)} bearbeiten"><rect width="210" height="297"/></g>`:''}${p.songs.map(s=>`<g class="song" role="button" tabindex="0" data-id="${esc(s.id)}" aria-label="${esc(s.title)} ändern"><rect x="${L-5}" y="${s.y-3}" width="${R-L+10}" height="${s.h+4}" rx="4"/></g>`).join('')}<g pointer-events="none">${p.ops.map(svgOp).join('')}</g></svg><div class="cap"><span>${esc(p.name)}</span><button class="btn ghost" data-page="${i}" aria-label="${esc(p.name)} drucken" title="Seite drucken">${icon('printer')}</button></div></section>`).join('');
 function tint(){for(const k of['hi','mid','lo'])document.documentElement.style.setProperty('--'+k,look[k]==='#0a0a0a'?'currentColor':`light-dark(${look[k]},color-mix(in oklab,${look[k]},white 45%))`)}
 function applyMode(){document.documentElement.dataset.mode=look.mode;try{localStorage.setItem('modus',look.mode)}catch{}}
 try{if(localStorage.getItem('modus')==='dark')look.mode='dark'}catch{}
@@ -256,7 +256,7 @@ function catDialog(c,nameOnly){
       $('cok').disabled=false;
     };
     $('cdel').onclick=async()=>{
-      if(!await ask('Kategorie löschen?',`Die Lieder aus „${c.name}“ bleiben erhalten. Was in keiner anderen Kategorie ist, steht dann unter „Ohne Kategorie“.`,'Löschen'))return;
+      if(!await ask('Kategorie löschen?',`Die Lieder aus „${c.name}“ bleiben erhalten. Was in keiner anderen Kategorie ist, steht dann unter „Sonstige“.`,'Löschen'))return;
       try{await api.del('cats/'+c.id);$('cd').close()}catch{toast('Die Kategorie konnte nicht gelöscht werden.')}
     };
   });

@@ -168,6 +168,7 @@ function blocks(s,look){
 /* Jede Kategorie beginnt auf einem neuen Blatt und zählt ihre Seiten selbst.
    Ein Lied kann in mehreren Kategorien stehen und hat in jeder seinen eigenen Platz:
    Neues kommt ans Ende, alte Blätter bleiben gültig. */
+const REST='Sonstige';
 const inCat=(s,id)=>Object.hasOwn(s.cats||{},id);
 function groups(songs,cats){
   const g=cats.map(c=>({cat:c,songs:songs.filter(s=>inCat(s,c.id)).sort((a,b)=>a.cats[c.id]-b.cats[c.id])}));
@@ -196,7 +197,9 @@ function cover(cat){
 function paginate(songs,cats,look){
   const all=[];
   for(const {cat,songs:list} of groups(songs,cats)){
-    if(cat)all.push(cover(cat));
+    // Lieder ohne Kategorie heißen „Sonstige“. Ganz ohne Kategorien braucht die Mappe keine Deckblätter.
+    const head=cat||(cats.length?{id:'',name:REST}:null);
+    if(head)all.push(cover(head));
     const pages=[];let p=null,y=0;
     const open=()=>{p={songs:[],ops:[]};pages.push(p);y=TOP};
     for(const s of list){
@@ -212,8 +215,8 @@ function paginate(songs,cats,look){
       }
     }
     pages.forEach((p,i)=>{
-      p.cat=cat?cat.id:'';p.name=(cat?cat.name+', ':cats.length?'Ohne Kategorie, ':'')+'Seite '+(i+1);
-      if(cat)p.ops.push({k:'t',x:R,y:12,s:3.6,c:'#525252',v:clean(cat.name),end:1});
+      p.cat=cat?cat.id:'';p.name=(head?head.name+', ':'')+'Seite '+(i+1);
+      if(head)p.ops.push({k:'t',x:R,y:12,s:3.6,c:'#525252',v:clean(head.name),end:1});
       p.ops.push({k:'t',x:L,y:288,s:3,c:'#737373',v:'Punkt oben: hoher Ton  •  Punkt unten: tiefer Ton  •  Strich –: klingen lassen'},
         {k:'t',x:R,y:288,s:3,c:'#737373',v:'Seite '+(i+1),end:1});
       all.push(p);
@@ -276,6 +279,6 @@ function convert(text){
 const toText=rows=>rows.filter(r=>r.n.length||r.t).map((r,i)=>r.n.length?r.n.map(out).join(' ')+(r.t?'\n'+r.t:''):(i?'\n':'')+r.t).join('\n');
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-const Core={inCat,sticker,KIDS,NO_STICKER,kidInk,L,R,TOP,BOT,UP,DN,LOOK,SIZES,NOTE,esc,toks,clean,goodLook,blocks,groups,paginate,preview,svgOp,out,isNotes,scan,parse,convert,toText,syllables,countNotes,language,newId};
+const Core={REST,inCat,sticker,KIDS,NO_STICKER,kidInk,L,R,TOP,BOT,UP,DN,LOOK,SIZES,NOTE,esc,toks,clean,goodLook,blocks,groups,paginate,preview,svgOp,out,isNotes,scan,parse,convert,toText,syllables,countNotes,language,newId};
 if(typeof module!=='undefined'&&module.exports)module.exports=Core;else root.Core=Core;
 })(typeof window!=='undefined'?window:globalThis);
