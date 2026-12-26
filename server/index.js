@@ -5,10 +5,11 @@
  *
  *   GET    /health, /api/health    Status für Uptime Kuma
  *   GET    /api/mappe              alles: { songs, cats, look, rev, start }
- *   PUT    /api/songs/:id          Lied anlegen oder ersetzen  { title, rows, cat, kids, pos }
- *   PATCH  /api/songs/:id          nur die Kategorie ändern  { cat }
+ *   PUT    /api/songs/:id          Lied anlegen oder ersetzen  { title, rows, cats: { Kennung: Platz }, kids, pos }
+ *   PATCH  /api/songs/:id          in eine Kategorie aufnehmen  { cat, pos }  oder herausnehmen  { cat, pos: null }
  *   DELETE /api/songs/:id
  *   PUT    /api/cats/:id           Kategorie anlegen oder umbenennen  { name, kids, pos }
+ *   PUT    /api/order              Reihenfolge  { cats: [Kennungen] }  oder  { cat, songs: [Kennungen] }
  *   DELETE /api/cats/:id           die Lieder bleiben erhalten
  *   PUT    /api/look               Aussehen  { hi, mid, lo, size, mode }
  *
@@ -96,6 +97,7 @@ function createApp(opts = {}) {
     if (kind === 'health' && single) run = { GET: health };
     else if (kind === 'mappe' && single) run = { GET: () => store.state() };
     else if (kind === 'look' && single) run = { PUT: async () => store.putLook(await readJson(req)) };
+    else if (kind === 'order' && single) run = { PUT: async () => store.setOrder(await readJson(req)) };
     else if (kind === 'songs' && item) run = {
       PUT: async () => store.putSong(id, await readJson(req)),
       PATCH: async () => store.setSongCat(id, await readJson(req)),

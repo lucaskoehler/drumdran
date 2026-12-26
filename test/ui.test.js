@@ -209,7 +209,7 @@ test('Kindermodus über die Kategorie gilt für alle Lieder darin', async t => {
   await page.locator('.li', { hasText: 'Bruder Jakob' }).locator('.go').click();
   assert.ok(await page.isChecked('#kids') && await page.isDisabled('#kids'));
   assert.match(await page.textContent('#kidsh'), /Über die Kategorie/);
-  await page.selectOption('#cat', '');
+  await page.locator('#cats .chip', { hasText: 'Kinderlieder' }).click();
   assert.equal(await page.isChecked('#kids'), false, 'ohne die Kategorie wieder aus');
   await page.click('#close'); await page.click('#yes');
 });
@@ -250,4 +250,77 @@ test('Zeile unter den Blättern bleibt einzeilig, auch bei langem Kategorienamen
   assert.equal((await page.locator('.cap .btn').allTextContents()).join('').trim(), '', 'nur das Druckersymbol');
   assert.match(await page.locator('.cap .btn').first().getAttribute('aria-label'), /drucken$/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+});
+
+test('Lied in mehreren Kategorien: steht in beiden, Symbol führt zum richtigen Blatt', async t => {
+  const page = await open(t);
+  const card = n => page.locator('.card', { has: page.locator('h2', { hasText: n }) });
+  await card('Ohne Kategorie').locator('[data-edit]', { hasText: 'Ode an die Freude' }).click();
+  await page.locator('#cats .chip', { hasText: 'Kinderlieder' }).click();
+  await page.locator('#cats .chip', { hasText: 'Weihnachtslieder' }).click();
+  assert.equal(await page.locator('#cats [aria-pressed=true]').count(), 2);
+  await page.click('#save'); await page.locator('#ed').waitFor({ state: 'hidden' });
+  for (const n of ['Kinderlieder', 'Weihnachtslieder']) assert.equal(await card(n).locator('.li b').last().textContent(), 'Ode an die Freude', 'am Ende von ' + n);
+  assert.equal(await card('Ohne Kategorie').locator('b', { hasText: 'Ode' }).count(), 0);
+  await card('Weihnachtslieder').locator('.li', { hasText: 'Ode' }).locator('[data-go]').click();
+  assert.equal(await page.locator('.page [data-id]', { hasNot: page.locator('x') }).evaluateAll(l => l.filter(e => /^Ode/.test(e.getAttribute('aria-label'))).length), 2, 'zweimal auf den Blättern');
+  const top = await page.evaluate(() => [...document.querySelectorAll('.page [data-id]')].filter(e => /^Ode/.test(e.getAttribute('aria-label'))).map(e => e.getBoundingClientRect().top));
+  assert.ok(top[0] < 0 && top[1] > 0 && top[1] < 760, 'das Blatt der Weihnachtslieder ist zu sehen');
+  await page.click('[data-v=list]');
+  await card('Weihnachtslieder').locator('[data-cat]').click();
+  await page.locator('.chk', { hasText: 'Ode' }).click(); await page.click('#cok'); await page.locator('#cd').waitFor({ state: 'hidden' });
+  assert.equal(await card('Weihnachtslieder').locator('b', { hasText: 'Ode' }).count(), 0);
+  assert.equal(await card('Kinderlieder').locator('b', { hasText: 'Ode' }).count(), 1, 'in der anderen Kategorie bleibt es');
+});
+
+/* Am Griff ziehen, mit dem Finger oder mit der Maus */
+async function pull(page, grip, dy, touch) {
+  await grip.scrollIntoViewIfNeeded();
+  const b = await grip.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2, n = 12;
+  if (touch) {
+    const cdp = await page.context().newCDPSession(page), send = (type, py) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: py === null ? [] : [{ x, y: py }] });
+    await send('touchStart', y); for (let i = 1; i <= n; i++) await send('touchMove', y + dy * i / n); await send('touchEnd', null);
+  } else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + dy, { steps: n }); await page.mouse.up(); }
+}
+const titles = (page, n) => page.locator('.card', { has: page.locator('h2', { hasText: n }) }).locator('.li b').allTextContents();
+
+test('Lieder ziehen: mit dem Finger, gilt auf den Blättern und nach dem Neuladen', async t => {
+  const page = await open(t, { hasTouch: true });
+  const before = await titles(page, 'Ohne Kategorie'), rest = page.locator('.card', { has: page.locator('h2', { hasText: 'Ohne Kategorie' }) });
+  const row = (await rest.locator('.li').first().boundingBox()).height;
+  await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/order')), pull(page, rest.locator('.li .grip').first(), row * 2, true)]);
+  const want = [before[1], before[2], before[0], ...before.slice(3)];
+  assert.deepEqual(await titles(page, 'Ohne Kategorie'), want);
+  assert.equal(await page.locator('.moving,.lifted').count(), 0);
+  await page.reload(); await page.locator('.card').first().waitFor();
+  assert.deepEqual(await titles(page, 'Ohne Kategorie'), want);
+  await page.click('[data-v=sheets]');
+  const sheet = await page.locator('.page[data-in=""] [data-id]').evaluateAll(l => [...new Set(l.map(e => e.getAttribute('aria-label').replace(/ ändern$/, '')))]);
+  assert.deepEqual(sheet, want);
+});
+
+test('Kategorien ziehen: klappen zu, „Ohne Kategorie“ bleibt zuletzt, Blätter folgen', async t => {
+  const page = await open(t);
+  const heads = () => page.locator('.gh h2').allTextContents(), before = await heads();
+  const grip = page.locator('.gh .grip').first(), b = await grip.boundingBox();
+  await page.mouse.move(b.x + 20, b.y + 20); await page.mouse.down(); await page.mouse.move(b.x + 20, b.y + 30, { steps: 3 });
+  assert.equal(await page.locator('.li:visible').count(), 0, 'beim Ziehen nur die Namen');
+  assert.ok(Math.abs((await grip.boundingBox()).y - b.y - 10) < 2, 'bleibt unter dem Finger');
+  await page.mouse.move(b.x + 20, b.y + 900, { steps: 10 });
+  await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/order')), page.mouse.up()]);
+  const want = [...before.slice(1, -1), before[0], 'Ohne Kategorie'];
+  assert.deepEqual(await heads(), want);
+  await page.click('[data-v=sheets]');
+  assert.deepEqual((await page.locator('.cap', { hasText: 'Deckblatt' }).allTextContents()).map(s => s.replace(', Deckblatt', '')), want.slice(0, -1));
+  await page.click('[data-v=list]');
+  await page.locator('.gh .grip').nth(want.length - 2).press('ArrowUp');
+  assert.equal((await heads())[want.length - 3], before[0], 'auch mit den Pfeiltasten');
+});
+
+test('Untere Kategorie ziehen: ohne Bewegung an einen anderen Platz ändert sich nichts', async t => {
+  const page = await open(t, { viewport: { width: 390, height: 600 } });
+  const heads = () => page.locator('.gh h2').allTextContents(), before = await heads();
+  let puts = 0; page.on('request', r => { if (r.url().endsWith('/api/order')) puts++; });
+  for (let i = 0; i < before.length - 1; i++) await pull(page, page.locator('.gh .grip').nth(i), 8);
+  assert.deepEqual([await heads(), puts], [before, 0]);
 });

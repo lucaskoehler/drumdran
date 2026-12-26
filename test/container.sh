@@ -15,7 +15,7 @@ up() {
 }
 up
 curl -fsS "$URL/" | grep -q '<title>Drum und Dran</title>'
-curl -fsS -X PUT -H 'Content-Type: application/json' -d '{"title":"Containertest","cat":"","pos":99,"rows":[{"n":"1 2 3","t":""}]}' "$URL/api/songs/ct" >/dev/null
+curl -fsS -X PUT -H 'Content-Type: application/json' -d '{"title":"Containertest","cats":{},"pos":99,"rows":[{"n":"1 2 3","t":""}]}' "$URL/api/songs/ct" >/dev/null
 [ "$(docker exec "$NAME" sh -c 'stat -c %U /proc/1')" = node ] || { echo "FEHLER: läuft als Root"; exit 1; }
 docker rm -f "$NAME" >/dev/null
 up

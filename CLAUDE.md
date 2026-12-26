@@ -21,6 +21,8 @@
 - Der Text für Chatbots steht in `web/index.html` (`#prompt`). Ändert sich die Schreibweise der Töne oder Silben, muss er mit angepasst werden.
 - Kein Abspielen von Liedern: Die Zahlen enthalten keinen Rhythmus (Entscheidung vom 25.12.2026).
 - `web/fonts/lied-*.ttf` sind Nunito mit zusätzlichen Ziffern samt Punkt (Ligatur mit U+0307 und U+0323). Nicht durch das normale Nunito ersetzen, sonst verrutschen die Punkte im Textfeld.
+- Ein Lied kann in mehreren Kategorien stehen: `cats` am Lied ist `{ Kennung: Platz }`, jede Kategorie sortiert nach ihrem eigenen Platz. Das alte Feld `cat` wird nur noch gelesen.
+- Reihenfolge: In der Liste per Griff ziehen (`setOrder`, `lift`, `place`, `drop` in `web/app.js`), Lieder innerhalb ihrer Kategorie, Kategorien als Ganzes. Während des Ziehens nie neu zeichnen, sonst reißt die Bewegung ab. Der Server nummeriert neu (`PUT /api/order`), „Ohne Kategorie“ steht immer zuletzt.
 - Neue Lieder kommen ans Ende ihrer Kategorie, damit schon gedruckte Blätter gültig bleiben. Jede Kategorie beginnt auf einem neuen Blatt und hat ein Deckblatt nur mit ihrem Namen, im Kindermodus der Kategorie zusätzlich mit der Farbleiste (Farbe, Zahl, Note).
 - Farben stehen als Variablen oben in `web/styles.css`: Beere (`--acc`) für Hauptaktionen, Apricot (`--tint`) für Kategorien. Schriftgrößen der Oberfläche: 26, 18, 16, 14.
 - Der Server hängt in der Startseite an jede Datei eine Kennung (`buildIndex` in `server/index.js`). Sonst mischt ein Zwischenspeicher nach einem Update neue Seite und alten Code (so passiert bei v0.3.0). Neue Dateien in `web/index.html` immer mit `src` oder `href` einbinden.

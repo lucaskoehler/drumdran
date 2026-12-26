@@ -24,7 +24,7 @@ async function run(t, opts = {}) {
   };
   return { app, call, stop, base, file: path.join(app.dataDir, 'mappe.json') };
 }
-const lied = (o = {}) => ({ title: 'Test', cat: '', pos: 5, rows: [{ n: "5, 1 2' | -", t: 'la' }], ...o });
+const lied = (o = {}) => ({ title: 'Test', cats: {}, pos: 5, rows: [{ n: "5, 1 2' | -", t: 'la' }], ...o });
 
 test('Erster Start legt die mitgelieferten Lieder an', async t => {
   const { call, file } = await run(t);
@@ -39,9 +39,9 @@ test('Erster Start legt die mitgelieferten Lieder an', async t => {
 test('Lieder und Kategorien anlegen, ändern, löschen; alles übersteht einen Neustart', async t => {
   const dataDir = tmp(), a = await run(t, { dataDir, starter: { songs: [], cats: [] } });
   assert.equal((await a.call('PUT', '/api/cats/k1', { name: ' Ruhiges ', pos: 1 })).status, 200);
-  assert.equal((await a.call('PUT', '/api/songs/s1', lied({ cat: 'k1', fremd: 1 }))).status, 200);
+  assert.equal((await a.call('PUT', '/api/songs/s1', lied({ cats: { k1: 5 }, fremd: 1 }))).status, 200);
   await a.call('PUT', '/api/songs/s2', lied({ title: 'Zwei', pos: 1 }));
-  await a.call('PATCH', '/api/songs/s2', { cat: 'k1' });
+  await a.call('PATCH', '/api/songs/s2', { cat: 'k1', pos: 7 });
   let r = await a.call('PUT', '/api/look', { hi: '#ff0000', mid: '#000000', lo: '#0000ff', size: 1.2, mode: 'dark' });
   assert.equal(r.json.rev, 5);
   assert.deepEqual(r.json.songs.map(s => s.id), ['s2', 's1'], 'nach Position sortiert');
@@ -51,10 +51,10 @@ test('Lieder und Kategorien anlegen, ändern, löschen; alles übersteht einen N
   const b = await run(t, { dataDir });
   r = await b.call('GET', '/api/mappe');
   assert.equal(r.json.cats[0].name, 'Ruhiges');
-  assert.deepEqual(r.json.songs.map(s => s.cat), ['k1', 'k1']);
+  assert.deepEqual(r.json.songs.map(s => s.cats), [{ k1: 7 }, { k1: 5 }]);
   assert.equal(r.json.look.mode, 'dark');
   r = await b.call('DELETE', '/api/cats/k1');
-  assert.deepEqual([r.json.cats.length, r.json.songs.map(s => s.cat)], [0, ['', '']], 'Lieder bleiben ohne Kategorie erhalten');
+  assert.deepEqual([r.json.cats.length, r.json.songs.map(s => s.cats)], [0, [{}, {}]], 'Lieder bleiben ohne Kategorie erhalten');
   r = await b.call('DELETE', '/api/songs/s1');
   assert.deepEqual(r.json.songs.map(s => s.id), ['s2']);
 });
@@ -80,13 +80,13 @@ test('Ungültige Eingaben werden abgelehnt und ändern nichts', async t => {
     ['PUT', '/api/songs/s', lied({ title: '  ' })], ['PUT', '/api/songs/s', lied({ title: 5 })],
     ['PUT', '/api/songs/s', lied({ rows: [] })], ['PUT', '/api/songs/s', lied({ rows: [{ n: '1 8', t: '' }] })],
     ['PUT', '/api/songs/s', lied({ rows: [{ n: '1' }] })], ['PUT', '/api/songs/s', lied({ rows: [null] })],
-    ['PUT', '/api/songs/s', lied({ pos: null })], ['PUT', '/api/songs/s', lied({ cat: '../x' })],
+    ['PUT', '/api/songs/s', lied({ pos: null })], ['PUT', '/api/songs/s', lied({ cats: { '../x': 1 } })], ['PUT', '/api/songs/s', lied({ cats: { k: 'x' } })], ['PUT', '/api/songs/s', lied({ cats: ['k'] })],
     ['PUT', '/api/songs/..%2Fx', lied()], ['PUT', '/api/songs/s', '{kaputt'], ['PUT', '/api/songs/s', 'null'],
     ['PUT', '/api/cats/k', { name: '', pos: 1 }], ['PUT', '/api/cats/k', []],
     ['PUT', '/api/look', { hi: 'url(x)', mid: '#000000', lo: '#000000', size: 1 }], ['PUT', '/api/look', null]
   ];
   for (const [m, p, b] of bad) assert.equal((await call(m, p, b === null ? 'null' : b)).status, 400, `${p} ${JSON.stringify(b)}`);
-  assert.equal((await call('PATCH', '/api/songs/fehlt', { cat: '' })).status, 404);
+  assert.equal((await call('PATCH', '/api/songs/fehlt', { cat: 'k', pos: 1 })).status, 404);
   assert.equal((await call('POST', '/api/songs/s', lied())).status, 405);
   assert.equal((await call('GET', '/api/unbekannt')).status, 404);
   assert.equal((await call('PUT', '/api/songs/s', JSON.stringify(lied()), { 'Content-Type': 'text/plain' })).status, 415, 'keine Formulare fremder Seiten');
@@ -146,6 +146,33 @@ test('Kindermodus wird gespeichert, alte Daten ohne Angabe bleiben gültig', asy
   const get = async () => (await call('GET', '/api/mappe')).json;
   assert.deepEqual([(await get()).songs[0].kids, (await get()).cats[0].kids], [false, false]);
   await call('PUT', '/api/songs/alt', lied({ kids: true })); await call('PUT', '/api/cats/k', { name: 'K', kids: true, pos: 1 });
-  await call('PATCH', '/api/songs/alt', { cat: 'k' });
+  await call('PATCH', '/api/songs/alt', { cat: 'k', pos: 1 });
   assert.deepEqual([(await get()).songs[0].kids, (await get()).cats[0].kids], [true, true]);
+});
+
+test('Mehrere Kategorien: aufnehmen, herausnehmen, alte Mappen mit einer Kategorie bleiben gültig', async t => {
+  const dataDir = tmp(), { cats, ...alt } = lied({ cat: 'k', pos: 3 });
+  fs.writeFileSync(path.join(dataDir, 'mappe.json'), JSON.stringify({ songs: [{ id: 'a', ...alt }, { id: 'b', ...alt, cat: '' }], cats: [{ id: 'k', name: 'K', pos: 1 }, { id: 'm', name: 'M', pos: 2 }], look: null }));
+  const { call } = await run(t, { dataDir });
+  const get = async () => (await call('GET', '/api/mappe')).json.songs.map(s => s.cats);
+  assert.deepEqual(await get(), [{ k: 3 }, {}]);
+  await call('PATCH', '/api/songs/a', { cat: 'm', pos: 8 });
+  assert.deepEqual(await get(), [{ k: 3, m: 8 }, {}]);
+  await call('PATCH', '/api/songs/a', { cat: 'k', pos: null });
+  assert.deepEqual(await get(), [{ m: 8 }, {}]);
+  assert.equal((await call('PATCH', '/api/songs/a', { cat: 'k' })).status, 400);
+  await call('PATCH', '/api/songs/a', { cat: 'k', pos: 9 }); await call('DELETE', '/api/cats/m');
+  assert.deepEqual(await get(), [{ k: 9 }, {}], 'nur die gelöschte Kategorie fällt weg');
+});
+
+test('Reihenfolge von Hand: Lieder je Kategorie, ohne Kategorie und Kategorien; Unbekanntes bleibt dahinter', async t => {
+  const S = (id, pos, cats = {}) => ({ id, ...lied({ pos, cats }) });
+  const { call } = await run(t, { starter: { songs: [S('a', 1, { k: 1, m: 1 }), S('b', 2, { k: 2, m: 2 }), S('c', 3, { k: 3 }), S('d', 4), S('e', 5)], cats: [{ id: 'k', name: 'K', pos: 1 }, { id: 'm', name: 'M', pos: 2 }] } });
+  let r = (await call('PUT', '/api/order', { cat: 'k', songs: ['c', 'weg', 'a'] })).json;
+  assert.deepEqual(Object.fromEntries(r.songs.map(s => [s.id, s.cats])), { a: { k: 2, m: 1 }, b: { k: 3, m: 2 }, c: { k: 1 }, d: {}, e: {} });
+  r = (await call('PUT', '/api/order', { cat: '', songs: ['e', 'd'] })).json;
+  assert.deepEqual(r.songs.filter(s => !Object.keys(s.cats).length).map(s => s.id), ['e', 'd']);
+  r = (await call('PUT', '/api/order', { cats: ['m', 'k'] })).json;
+  assert.deepEqual(r.cats.map(c => c.id), ['m', 'k']);
+  for (const o of [{}, { cats: 'k' }, { songs: ['a'] }, { cat: 'k', songs: ['../x'] }]) assert.equal((await call('PUT', '/api/order', o)).status, 400);
 });

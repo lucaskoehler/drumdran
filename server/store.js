@@ -24,7 +24,13 @@ const bad = message => { throw new StoreError(400, message); };
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const text = (v, max, what) => (typeof v === 'string' && v.length <= max ? v : bad(`${what} ist ungültig.`));
 const pos = v => (Number.isFinite(v) ? v : bad('Die Position ist ungültig.'));
-const catId = v => (v === undefined || v === '' ? '' : typeof v === 'string' && ID_RE.test(v) ? v : bad('Die Kategorie ist ungültig.'));
+const catId = v => (typeof v === 'string' && ID_RE.test(v) ? v : bad('Die Kategorie ist ungültig.'));
+// Kategorien eines Lieds: { Kennung: Platz in dieser Kategorie }. Früher gab es nur eine, als cat.
+function catMap(o) {
+  if (o.cats === undefined) return o.cat === undefined || o.cat === '' ? {} : { [catId(o.cat)]: pos(o.pos) };
+  if (!isObj(o.cats) || Object.keys(o.cats).length > 200) bad('Die Kategorien sind ungültig.');
+  return Object.fromEntries(Object.entries(o.cats).map(([k, p]) => [catId(k), pos(p)]));
+}
 
 function checkId(id) { if (typeof id !== 'string' || !ID_RE.test(id)) bad('Ungültige Kennung.'); return id; }
 
@@ -40,7 +46,7 @@ function readSong(id, o) {
     if (!NOTES_RE.test(n)) bad('Eine Zahlenzeile enthält unbekannte Zeichen.');
     return { n, t: text(r.t, 4000, 'Ein Liedtext') };
   });
-  return { id: checkId(id), title, cat: catId(o.cat), kids: o.kids === true, pos: pos(o.pos), rows };
+  return { id: checkId(id), title, cats: catMap(o), kids: o.kids === true, pos: pos(o.pos), rows };
 }
 function readCat(id, o) {
   if (!isObj(o)) bad('Die Kategorie fehlt.');
@@ -145,11 +151,27 @@ class Store {
   setSongCat(id, o) {
     checkId(id);
     if (!isObj(o)) bad('Die Kategorie fehlt.');
-    const cat = catId(o.cat);
+    const cat = catId(o.cat), at = o.pos === null ? null : pos(o.pos);
     return this.change(d => {
       const s = d.songs.find(x => x.id === id);
       if (!s) throw new StoreError(404, 'Lied nicht gefunden.');
-      s.cat = cat;
+      if (at === null) delete s.cats[cat]; else s.cats[cat] = at;
+    });
+  }
+  // Neue Reihenfolge von Hand: { cats: [Kennungen] } oder { cat, songs: [Kennungen] }, cat '' heißt ohne Kategorie.
+  // Was inzwischen auf einem anderen Gerät dazukam und in der Liste fehlt, bleibt dahinter.
+  setOrder(o) {
+    const ids = isObj(o) ? o.cats ?? o.songs : null;
+    if (!Array.isArray(ids) || ids.length > 5000) bad('Die Reihenfolge ist ungültig.');
+    ids.forEach(checkId);
+    const cat = o.cats || o.cat === '' ? '' : catId(o.cat);
+    return this.change(d => {
+      const known = new Set(d.cats.map(c => c.id));
+      const list = o.cats ? d.cats : d.songs.filter(s => (cat ? Object.hasOwn(s.cats, cat) : !Object.keys(s.cats).some(k => known.has(k))));
+      const old = x => (cat ? x.cats[cat] : x.pos), rank = new Map(ids.map((id, i) => [id, i]));
+      list.map(x => [rank.get(x.id) ?? Infinity, old(x), x])
+        .sort((a, b) => (a[0] === b[0] ? a[1] - b[1] : a[0] - b[0]))
+        .forEach(([, , x], i) => { if (cat) x.cats[cat] = i + 1; else x.pos = i + 1; });
     });
   }
   removeSong(id) { checkId(id); return this.change(d => { d.songs = d.songs.filter(s => s.id !== id); }); }
@@ -157,7 +179,7 @@ class Store {
     checkId(id);
     return this.change(d => {
       d.cats = d.cats.filter(c => c.id !== id);
-      for (const s of d.songs) if (s.cat === id) s.cat = '';
+      for (const s of d.songs) delete s.cats[id];
     });
   }
   putLook(o) { const look = readLook(o); return this.change(d => { d.look = look; }); }

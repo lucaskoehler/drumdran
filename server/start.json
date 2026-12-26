@@ -3,7 +3,7 @@
   {
    "id": "entchen",
    "title": "Alle meine Entchen",
-   "cat": "kinderlieder",
+   "cats": {"kinderlieder": 1},
    "pos": 1,
    "rows": [
     {
@@ -31,7 +31,7 @@
   {
    "id": "jakob",
    "title": "Bruder Jakob",
-   "cat": "kinderlieder",
+   "cats": {"kinderlieder": 2},
    "pos": 2,
    "rows": [
     {
@@ -55,7 +55,7 @@
   {
    "id": "twinkle",
    "title": "Twinkle, Twinkle, Little Star",
-   "cat": "",
+   "cats": {},
    "pos": 3,
    "rows": [
     {
@@ -87,7 +87,7 @@
   {
    "id": "freude",
    "title": "Ode an die Freude",
-   "cat": "",
+   "cats": {},
    "pos": 4,
    "rows": [
     {
@@ -111,7 +111,7 @@
   {
    "id": "birthday",
    "title": "Happy Birthday",
-   "cat": "",
+   "cats": {},
    "pos": 5,
    "rows": [
     {
@@ -135,7 +135,7 @@
   {
    "id": "saints",
    "title": "Oh When the Saints",
-   "cat": "",
+   "cats": {},
    "pos": 6,
    "rows": [
     {
@@ -159,7 +159,7 @@
   {
    "id": "sailor",
    "title": "Drunken Sailor",
-   "cat": "",
+   "cats": {},
    "pos": 7,
    "rows": [
     {
@@ -203,7 +203,7 @@
   {
    "id": "grace",
    "title": "Amazing Grace",
-   "cat": "",
+   "cats": {},
    "pos": 8,
    "rows": [
     {
@@ -227,7 +227,7 @@
   {
    "id": "auld",
    "title": "Auld Lang Syne",
-   "cat": "",
+   "cats": {},
    "pos": 9,
    "rows": [
     {
@@ -271,7 +271,7 @@
   {
    "id": "nachtfahrt",
    "title": "Nachtfahrt",
-   "cat": "",
+   "cats": {},
    "pos": 10,
    "rows": [
     {
@@ -307,7 +307,7 @@
   {
    "id": "jingle",
    "title": "Jingle Bells",
-   "cat": "weihnachtslieder",
+   "cats": {"weihnachtslieder": 11},
    "pos": 11,
    "rows": [
     {

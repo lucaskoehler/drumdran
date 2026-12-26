@@ -5,7 +5,7 @@
  */
 (function(root){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-/* Ein Lied: {title, pos, cat, rows:[{n:"5, 1 2 | 1' -", t:"Liedtext"}]}
+/* Ein Lied: {title, pos, cats:{Kennung:Platz}, rows:[{n:"5, 1 2 | 1' -", t:"Liedtext"}]}
    Töne: 5, = tief   1 = Mitte   1' = hoch   | = Trennstrich   - = klingen lassen */
 const UP='\u0307',DN='\u0323';   // Punkt oben / unten im Textfeld
 const valid=/^([1-7][,']?|\||-)$/;
@@ -166,10 +166,12 @@ function blocks(s,look){
   return out;
 }
 /* Jede Kategorie beginnt auf einem neuen Blatt und zählt ihre Seiten selbst.
-   Darin gilt die Eingabe-Reihenfolge: Neues kommt ans Ende, alte Blätter bleiben gültig. */
+   Ein Lied kann in mehreren Kategorien stehen und hat in jeder seinen eigenen Platz:
+   Neues kommt ans Ende, alte Blätter bleiben gültig. */
+const inCat=(s,id)=>Object.hasOwn(s.cats||{},id);
 function groups(songs,cats){
-  const g=cats.map(c=>({cat:c,songs:songs.filter(s=>s.cat===c.id)})),ids=new Set(cats.map(c=>c.id));
-  const rest=songs.filter(s=>!ids.has(s.cat));
+  const g=cats.map(c=>({cat:c,songs:songs.filter(s=>inCat(s,c.id)).sort((a,b)=>a.cats[c.id]-b.cats[c.id])}));
+  const rest=songs.filter(s=>!cats.some(c=>inCat(s,c.id)));
   if(rest.length)g.push({cat:null,songs:rest});
   return g;
 }
@@ -210,7 +212,7 @@ function paginate(songs,cats,look){
       }
     }
     pages.forEach((p,i)=>{
-      p.name=(cat?cat.name+', ':cats.length?'Ohne Kategorie, ':'')+'Seite '+(i+1);
+      p.cat=cat?cat.id:'';p.name=(cat?cat.name+', ':cats.length?'Ohne Kategorie, ':'')+'Seite '+(i+1);
       if(cat)p.ops.push({k:'t',x:R,y:12,s:3.6,c:'#525252',v:clean(cat.name),end:1});
       p.ops.push({k:'t',x:L,y:288,s:3,c:'#737373',v:'Punkt oben: hoher Ton  •  Punkt unten: tiefer Ton  •  Strich –: klingen lassen'},
         {k:'t',x:R,y:288,s:3,c:'#737373',v:'Seite '+(i+1),end:1});
@@ -274,6 +276,6 @@ function convert(text){
 const toText=rows=>rows.filter(r=>r.n.length||r.t).map((r,i)=>r.n.length?r.n.map(out).join(' ')+(r.t?'\n'+r.t:''):(i?'\n':'')+r.t).join('\n');
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-const Core={sticker,KIDS,NO_STICKER,kidInk,L,R,TOP,BOT,UP,DN,LOOK,SIZES,NOTE,esc,toks,clean,goodLook,blocks,groups,paginate,preview,svgOp,out,isNotes,scan,parse,convert,toText,syllables,countNotes,language,newId};
+const Core={inCat,sticker,KIDS,NO_STICKER,kidInk,L,R,TOP,BOT,UP,DN,LOOK,SIZES,NOTE,esc,toks,clean,goodLook,blocks,groups,paginate,preview,svgOp,out,isNotes,scan,parse,convert,toText,syllables,countNotes,language,newId};
 if(typeof module!=='undefined'&&module.exports)module.exports=Core;else root.Core=Core;
 })(typeof window!=='undefined'?window:globalThis);
