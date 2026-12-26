@@ -239,3 +239,15 @@ test('Info: Text für Chatbots lässt sich kopieren, sein Beispiel passt zur App
   assert.equal(await page.evaluate(() => window.kopie), text);
   await page.click('#ino');
 });
+
+test('Zeile unter den Blättern bleibt einzeilig, auch bei langem Kategorienamen', async t => {
+  const page = await open(t, { viewport: { width: 360, height: 700 } });
+  await page.click('[data-newcat]'); await page.fill('#cname', 'Lieder für lange Winterabende'); await page.click('#cok');
+  await page.locator('h2', { hasText: 'Winterabende' }).waitFor();
+  await page.click('[data-v=sheets]');
+  await page.locator('.cap', { hasText: 'Winterabende' }).waitFor();
+  assert.deepEqual([...new Set(await page.locator('.cap').evaluateAll(l => l.map(e => e.offsetHeight)))], [44]);
+  assert.equal((await page.locator('.cap .btn').allTextContents()).join('').trim(), '', 'nur das Druckersymbol');
+  assert.match(await page.locator('.cap .btn').first().getAttribute('aria-label'), /drucken$/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+});
