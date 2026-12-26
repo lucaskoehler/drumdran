@@ -60,7 +60,7 @@ test('Aussehen: ungültige Werte werden durch Standard ersetzt', () => {
 test('Jede Kategorie: Deckblatt nur mit Namen, eigene Seitenzählung, ohne Kategorie am Ende', () => {
   const cats = [{ id: 'a', name: 'Kinderlieder', pos: 1 }, { id: 'b', name: 'Leer', pos: 2 }];
   const pages = C.paginate([song('x', 3, 'a'), song('y', 3, 'weg')], cats, C.LOOK);
-  assert.deepEqual(pages.map(p => p.name), ['Kinderlieder, Deckblatt', 'Kinderlieder, Seite 1', 'Leer, Deckblatt', 'Ohne Kategorie, Seite 1']);
+  assert.deepEqual(pages.map(p => p.name), ['Kinderlieder, Deckblatt', 'Kinderlieder, Seite 1', 'Leer, Deckblatt', 'Sonstige, Deckblatt', 'Sonstige, Seite 1']);
   assert.deepEqual(pages[0].ops.map(o => [o.k, o.v]), [['t', 'Kinderlieder']]);
 });
 
@@ -206,4 +206,11 @@ test('Ein Lied in mehreren Kategorien steht auf den Blättern jeder Kategorie, n
   assert.deepEqual(pages.map(p => p.ops.some(o => o.k === 'c' && o.r > 2)), [false, true], 'Kindermodus nur auf den Blättern dieser Kategorie');
   const vorher = C.paginate(songs.slice(1), cats, C.LOOK).find(p => p.name === 'B, Seite 1').songs;
   assert.deepEqual(pages[1].songs.slice(0, 2), vorher, 'gedruckte Lieder bleiben an ihrem Platz');
+});
+
+test('Sonstige: Deckblatt nur, wenn es Kategorien gibt und Lieder übrig sind', () => {
+  const k = [{ id: 'k', name: 'K' }], names = (s, c) => C.paginate(s, c, C.LOOK).map(p => p.name);
+  assert.deepEqual(names([song('x', 2)], []), ['Seite 1']);
+  assert.deepEqual(names([song('x', 2, 'k')], k), ['K, Deckblatt', 'K, Seite 1']);
+  assert.deepEqual(C.paginate([song('x', 2)], k, C.LOOK)[1].ops.map(o => o.v), ['Sonstige']);
 });

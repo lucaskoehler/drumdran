@@ -34,7 +34,7 @@ const pdf = async (page, sel) => {
 
 test('Startet mit der Liste, jede Kategorie in einer Karte, hell und ohne Querscrollen', async t => {
   const page = await open(t, { viewport: { width: 360, height: 700 }, colorScheme: 'dark' });
-  assert.deepEqual(await page.locator('.gh').allTextContents(), ['Kinderlieder', 'Weihnachtslieder', 'Ohne Kategorie']);
+  assert.deepEqual(await page.locator('.gh').allTextContents(), ['Kinderlieder', 'Weihnachtslieder', 'Sonstige']);
   assert.deepEqual(await page.locator('.gh').evaluateAll(l => l.map(e => e.offsetHeight)), [44, 44, 44], 'schmale Kategorien, noch gut zu tippen');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(246, 241, 243)');
@@ -83,7 +83,7 @@ test('Kategorie anlegen, Lieder zuordnen und wieder löschen', async t => {
   await page.click('[data-v=list]');
   await card.locator('[data-cat]').click(); await page.click('#cdel'); await page.click('#yes');
   await card.waitFor({ state: 'detached' });
-  assert.equal(await page.locator('.card', { hasText: 'Ohne Kategorie' }).locator('b', { hasText: 'Amazing Grace' }).count(), 1);
+  assert.equal(await page.locator('.card', { hasText: 'Sonstige' }).locator('b', { hasText: 'Amazing Grace' }).count(), 1);
 });
 
 test('PDF der ganzen Mappe und einer einzelnen Seite', async t => {
@@ -255,13 +255,13 @@ test('Zeile unter den Blättern bleibt einzeilig, auch bei langem Kategorienamen
 test('Lied in mehreren Kategorien: steht in beiden, Symbol führt zum richtigen Blatt', async t => {
   const page = await open(t);
   const card = n => page.locator('.card', { has: page.locator('h2', { hasText: n }) });
-  await card('Ohne Kategorie').locator('[data-edit]', { hasText: 'Ode an die Freude' }).click();
+  await card('Sonstige').locator('[data-edit]', { hasText: 'Ode an die Freude' }).click();
   await page.locator('#cats .chip', { hasText: 'Kinderlieder' }).click();
   await page.locator('#cats .chip', { hasText: 'Weihnachtslieder' }).click();
   assert.equal(await page.locator('#cats [aria-pressed=true]').count(), 2);
   await page.click('#save'); await page.locator('#ed').waitFor({ state: 'hidden' });
   for (const n of ['Kinderlieder', 'Weihnachtslieder']) assert.equal(await card(n).locator('.li b').last().textContent(), 'Ode an die Freude', 'am Ende von ' + n);
-  assert.equal(await card('Ohne Kategorie').locator('b', { hasText: 'Ode' }).count(), 0);
+  assert.equal(await card('Sonstige').locator('b', { hasText: 'Ode' }).count(), 0);
   await card('Weihnachtslieder').locator('.li', { hasText: 'Ode' }).locator('[data-go]').click();
   assert.equal(await page.locator('.page [data-id]', { hasNot: page.locator('x') }).evaluateAll(l => l.filter(e => /^Ode/.test(e.getAttribute('aria-label'))).length), 2, 'zweimal auf den Blättern');
   const top = await page.evaluate(() => [...document.querySelectorAll('.page [data-id]')].filter(e => /^Ode/.test(e.getAttribute('aria-label'))).map(e => e.getBoundingClientRect().top));
@@ -286,20 +286,20 @@ const titles = (page, n) => page.locator('.card', { has: page.locator('h2', { ha
 
 test('Lieder ziehen: mit dem Finger, gilt auf den Blättern und nach dem Neuladen', async t => {
   const page = await open(t, { hasTouch: true });
-  const before = await titles(page, 'Ohne Kategorie'), rest = page.locator('.card', { has: page.locator('h2', { hasText: 'Ohne Kategorie' }) });
+  const before = await titles(page, 'Sonstige'), rest = page.locator('.card', { has: page.locator('h2', { hasText: 'Sonstige' }) });
   const row = (await rest.locator('.li').first().boundingBox()).height;
   await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/order')), pull(page, rest.locator('.li .grip').first(), row * 2, true)]);
   const want = [before[1], before[2], before[0], ...before.slice(3)];
-  assert.deepEqual(await titles(page, 'Ohne Kategorie'), want);
+  assert.deepEqual(await titles(page, 'Sonstige'), want);
   assert.equal(await page.locator('.moving,.lifted').count(), 0);
   await page.reload(); await page.locator('.card').first().waitFor();
-  assert.deepEqual(await titles(page, 'Ohne Kategorie'), want);
+  assert.deepEqual(await titles(page, 'Sonstige'), want);
   await page.click('[data-v=sheets]');
   const sheet = await page.locator('.page[data-in=""] [data-id]').evaluateAll(l => [...new Set(l.map(e => e.getAttribute('aria-label').replace(/ ändern$/, '')))]);
   assert.deepEqual(sheet, want);
 });
 
-test('Kategorien ziehen: klappen zu, „Ohne Kategorie“ bleibt zuletzt, Blätter folgen', async t => {
+test('Kategorien ziehen: klappen zu, „Sonstige“ bleibt zuletzt, Blätter folgen', async t => {
   const page = await open(t);
   const heads = () => page.locator('.gh h2').allTextContents(), before = await heads();
   const grip = page.locator('.gh .grip').first(), b = await grip.boundingBox();
@@ -308,10 +308,10 @@ test('Kategorien ziehen: klappen zu, „Ohne Kategorie“ bleibt zuletzt, Blätt
   assert.ok(Math.abs((await grip.boundingBox()).y - b.y - 10) < 2, 'bleibt unter dem Finger');
   await page.mouse.move(b.x + 20, b.y + 900, { steps: 10 });
   await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/order')), page.mouse.up()]);
-  const want = [...before.slice(1, -1), before[0], 'Ohne Kategorie'];
+  const want = [...before.slice(1, -1), before[0], 'Sonstige'];
   assert.deepEqual(await heads(), want);
   await page.click('[data-v=sheets]');
-  assert.deepEqual((await page.locator('.cap', { hasText: 'Deckblatt' }).allTextContents()).map(s => s.replace(', Deckblatt', '')), want.slice(0, -1));
+  assert.deepEqual((await page.locator('.cap', { hasText: 'Deckblatt' }).allTextContents()).map(s => s.replace(', Deckblatt', '')), want);
   await page.click('[data-v=list]');
   await page.locator('.gh .grip').nth(want.length - 2).press('ArrowUp');
   assert.equal((await heads())[want.length - 3], before[0], 'auch mit den Pfeiltasten');
@@ -323,4 +323,13 @@ test('Untere Kategorie ziehen: ohne Bewegung an einen anderen Platz ändert sich
   let puts = 0; page.on('request', r => { if (r.url().endsWith('/api/order')) puts++; });
   for (let i = 0; i < before.length - 1; i++) await pull(page, page.locator('.gh .grip').nth(i), 8);
   assert.deepEqual([await heads(), puts], [before, 0]);
+});
+
+test('Deckblatt „Sonstige“ lässt sich drucken, aber nicht bearbeiten', async t => {
+  const page = await open(t);
+  await page.click('[data-v=sheets]');
+  const cover = page.locator('.page', { has: page.locator('.cap', { hasText: 'Sonstige, Deckblatt' }) });
+  await cover.locator('> svg').click();
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  assert.equal(await cover.locator('.cap .btn').count(), 1);
 });

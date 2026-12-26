@@ -174,7 +174,7 @@ dialog:focus{outline:none}
 
 /* ---------- Reihenfolge ziehen ---------- */
 .grip{flex:none;display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;align-self:stretch;padding:0;border:0;background:none;color:var(--soft);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.gh .grip{color:inherit}.grip .i{width:18px;height:18px}
+.gh .grip{color:inherit}.grip .i{width:16px;height:16px;opacity:.35;transition:opacity .15s}.lifted .grip .i,.grip:focus-visible .i{opacity:1}@media(hover:hover){.grip:hover .i{opacity:.8}}
 .moving{overflow-anchor:none;cursor:grabbing;-webkit-user-select:none;user-select:none}.moving .grip{cursor:grabbing}
 .moving .li,.moving .card{transition:transform .15s}
 .moving .lifted{position:relative;z-index:1;transition:none;background:var(--bg);box-shadow:0 4px 16px #0004}
